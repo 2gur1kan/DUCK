@@ -1,0 +1,3 @@
+Buraya .gguf model dosyalarini birak. Oyunda Ayarlar > Model sekmesinden sec ve yukle.
+Sohbet modeli olmali (embedding modelleri calismaz). Parcali dosyalarda yalnizca 00001 dosyasini kullan.
+Bu klasoru build alinca oyunun .exe dosyasinin yanina Models adiyla kopyala.

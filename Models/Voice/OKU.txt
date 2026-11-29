@@ -1,0 +1,2 @@
+SAPI: dosya gerekmez, Windows seslerini kullanir.
+Piper: piper klasorunu (piper.exe, espeak-ng-data ...) buraya "piper" adiyla koy; ses modelini (.onnx) ve yanindaki .onnx.json dosyasini bu klasore birak.

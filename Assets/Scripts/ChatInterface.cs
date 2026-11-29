@@ -1,194 +1,626 @@
-using UnityEngine;
-using TMPro;
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 using LLMUnity;
 
+/// <summary>
+/// duck ile yazılı sohbet penceresi (kod ile kurulur)
+/// - solda sohbet listesi ve "Yeni sohbet", sağda konuşma; "Hafıza" ile duck'ın bildikleri listelenir
+/// - sohbetler json dosyasında saklanır, seçilen sohbetin son satırları modele yeniden yüklenir
+/// - shift+I açar, Esc kapatır, sohbet açıkken zaman durmaz (CController.Busy)
+/// </summary>
 public class ChatInterface : MonoBehaviour
 {
-    [Header("LLM Character Configuration")]
-    [SerializeField] private LLMCharacter activeLLMCharacter;
-
-    [Header("UI Elements")]
-    [SerializeField] private GameObject chatPanel;
-    [SerializeField] private TMP_InputField playerInput;
-    [SerializeField] private TextMeshProUGUI chatHistory;
-
-    private bool isChatOpen = false;
-    private bool isWaitingForResponse = false;
-
-    // Gelen ham cevab� tek par�a y�netmek i�in string builder veya d�z string kullanaca��z
-    private string lastBotResponse = "";
-
-    private const string BotPrefix = "<color=#FFCC00><b>�rdek:</b></color>";
-    private const string PlayerPrefix = "<color=#00FF00><b>Siz:</b></color>";
-
-    void Start()
+    [Serializable]
+    public class Line
     {
-        if (playerInput != null)
-        {
-            playerInput.onEndEdit.AddListener(OnInputFieldSubmit);
-        }
-
-        if (activeLLMCharacter == null)
-        {
-            activeLLMCharacter = FindFirstObjectByType<LLMCharacter>();
-        }
-
-        if (activeLLMCharacter != null)
-        {
-            // Modelin gereksiz yere uzay�p d�ng�ye girmemesi i�in ��kt�y� s�n�rl�yoruz
-            activeLLMCharacter.numPredict = 40;
-        }
+        public string role;
+        public string text;
     }
 
-    void Update()
+    [Serializable]
+    public class Session
     {
-        if (Input.GetKeyDown(KeyCode.I) && Input.GetKey(KeyCode.LeftShift))
-        {
-            ToggleChat();
-        }
+        public string id;
+        public string title;
+        public List<Line> lines = new List<Line>();
     }
 
-    void ToggleChat()
+    [Serializable]
+    public class Store
     {
-        isChatOpen = !isChatOpen;
-        chatPanel.SetActive(isChatOpen);
-        Time.timeScale = isChatOpen ? 0f : 1f;
-        if (isChatOpen) playerInput.ActivateInputField();
+        public string currentId;
+        public List<Session> sessions = new List<Session>();
     }
 
-    private void OnInputFieldSubmit(string text)
+    private const string RoleUser = "user";
+    private const string RoleBot = "bot";
+    private const string RoleNote = "note"; // modele gitmeyen küçük bilgi satırı
+
+    [Header("Req :")]
+    [SerializeField] private LLMAgent activeLLMCharacter; // eski LLMCharacter da atanabilir (alt sınıf)
+    [SerializeField] private CController duck; // boşsa sahnede aranır
+    [SerializeField] private DuckMemory memory; // boşsa sahnede aranır
+    [SerializeField] private GameObject chatPanel; // eski panel, yeni pencere varken kapalı tutulur
+
+    [Header("Input")]
+    [SerializeField] private KeyCode modifierKey = KeyCode.LeftShift;
+    [SerializeField] private KeyCode toggleKey = KeyCode.I;
+    [SerializeField] private KeyCode closeKey = KeyCode.Escape;
+
+    [Header("Window")]
+    [SerializeField] private Vector2 windowSize = new Vector2(1180f, 600f);
+    [SerializeField] private float portraitWidth = 320f; // sağdaki duck portresi paneli
+    [SerializeField] private float screenMargin = 20f;
+    [SerializeField] private float sidebarWidth = 230f;
+    [SerializeField] private float gap = 10f;
+    [SerializeField] private float rowHeight = 40f;
+    [SerializeField] private float headerHeight = 44f;
+    [SerializeField] private float inputHeight = 44f;
+    [SerializeField] private float sendWidth = 100f;
+    [SerializeField] private float statusWidth = 300f; // başlıktaki model durumu yazısı
+
+    [Header("Cevap Ayarı")]
+    [SerializeField] private int maxTokens = 40; // modelin gereksiz uzayıp döngüye girmemesi için sınır
+    [SerializeField] private int replayLines = 12; // sohbet seçilince modele yüklenen son satır sayısı
+    [SerializeField] private int titleLength = 26;
+    [SerializeField] private string fileName = "duck_chats.json";
+    [SerializeField] private bool announceLearnFlag = true; // yeni bilgi öğrenince sohbete not düşer
+    [SerializeField] private string[] blacklistedPatterns = { "yardımcı olabilirim", "yardım edebilirim", "neler yardım", "size nasıl" };
+
+    [Header("Metin")]
+    [SerializeField] private string botName = "Ördek";
+    [SerializeField] private string userName = "Siz";
+    [SerializeField] private string newTitle = "Yeni sohbet";
+    [SerializeField] private string pokeNote = "Ördeği okşadın.";
+    [SerializeField] private string thinkingText = "Düşünüyor...";
+    [SerializeField] private string fallbackText = "Anlayamadım vak!";
+    [SerializeField] private Color userColor = new Color(.6f, .9f, .45f, 1f);
+    [SerializeField] private Color botColor = new Color(1f, .8f, 0f, 1f);
+
+    private Store store = new Store();
+    private Session current;
+    private string path;
+    private string basePrompt = "";
+    private bool isOpen;
+    private bool busyFlag;
+    private bool needReplayFlag = true;
+    private Line pendingLine;
+    private string lastReply = "";
+    private DuckSettings settings;
+    private ChatPortrait portrait;
+    private RectTransform mainRect;
+    private RectTransform portraitPanel;
+
+    // arayüz
+    private RectTransform window;
+    private TextMeshProUGUI titleLabel;
+    private TextMeshProUGUI statusLabel;
+    private TextMeshProUGUI historyLabel;
+    private ScrollRect historyScroll;
+    private RectTransform sessionList;
+    private RectTransform memoryList;
+    private GameObject chatView;
+    private GameObject memoryView;
+    private TMP_InputField input;
+
+    public bool IsOpen { get => isOpen; }
+    public bool Busy { get => busyFlag; }
+    public LLMAgent Agent { get => activeLLMCharacter; }
+    public string ScenePrompt { get => basePrompt; } // sahnedeki orijinal sistem promptu
+
+    // yazı alanı odaktayken büyük I yazmak sohbeti kapatmasın
+    private bool IsTyping { get => isOpen && input != null && input.isFocused; }
+
+    ////////////////////// unity fonksiyonları
+
+    private void Start()
     {
-        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+        if (chatPanel != null) chatPanel.SetActive(false);
+        if (DuckUI.Instance == null)
         {
-            SendMessageToAI();
+            Debug.LogError("DuckUI sahnede yok, sohbet penceresi kurulamadı");
+            enabled = false;
+            return;
         }
+        if (activeLLMCharacter == null) activeLLMCharacter = FindFirstObjectByType<LLMAgent>();
+        if (duck == null) duck = FindFirstObjectByType<CController>();
+        if (memory == null) memory = FindFirstObjectByType<DuckMemory>();
+        if (activeLLMCharacter != null) basePrompt = activeLLMCharacter.systemPrompt;
+        settings = DuckSettings.Instance;
+        if (settings != null) settings.Changed += ApplySettings;
+        if (DuckModels.Instance != null) DuckModels.Instance.Changed += OnModelChanged;
+        ApplySettings();
+        portrait = FindFirstObjectByType<ChatPortrait>();
+        if (memory != null) memory.Changed += RefreshMemory;
+        path = Path.Combine(Application.persistentDataPath, fileName);
+        LoadStore();
+        BuildWindow();
+        window.gameObject.SetActive(false);
     }
 
-    public void SendMessageToAI()
+    private void Update()
     {
-        if (isWaitingForResponse || activeLLMCharacter == null) return;
-
-        string text = playerInput.text.Trim();
-        if (string.IsNullOrEmpty(text)) return;
-
-        playerInput.text = "";
-        lastBotResponse = ""; // Yeni mesaj �ncesi eski bot haf�zas�n� temizle
-        isWaitingForResponse = true;
-
-        chatHistory.text += $"\n{PlayerPrefix} {text}";
-        chatHistory.text += $"\n{BotPrefix} D���n�yor...";
-
-        activeLLMCharacter.Chat(text, HandleReply, ReplyCompleted);
-        playerInput.ActivateInputField();
-    }
-
-    // Modelden her veri par�as� tetiklendi�inde �al��an alan
-    void HandleReply(string incomingText)
-    {
-        // LLMUnity yap�s�na g�re: E�er incomingText her seferinde t�m metni i�eriyorsa direkt e�itliyoruz,
-        // e�er sadece tek bir kelime/token par�a geliyorsa birbiri ard�na ekleme (append) mant��� kuruyoruz.
-        // Tekrarlama krizini �nlemek i�in en g�venli yol gelen metnin uzunluk kontrol�n� yapmakt�r:
-
-        if (incomingText.Length >= lastBotResponse.Length)
-        {
-            // LLMUnity t�m metni k�m�latif g�nderiyor demektir, �st �ste bindirmeyi engellemek i�in direkt e�itliyoruz
-            lastBotResponse = incomingText;
-        }
-        else
-        {
-            // E�er sadece yeni token par�as� geliyorsa biriktiriyoruz
-            lastBotResponse += incomingText;
-        }
-
-        // Sistem etiketlerini (tagleri) temizle
-        string streamingClean = CleanSystemTags(lastBotResponse);
-
-        if (!string.IsNullOrEmpty(streamingClean))
-        {
-            UpdateLastHistoryLine(streamingClean);
-        }
-    }
-
-    // Konu�ma tamamen sonland���nda �al��an alan
-    void ReplyCompleted()
-    {
-        // Model sustu, gelen t�m birikmi� metni nihai filtreye sokuyoruz
-        string finalCleanReply = FilterFinalResponse(lastBotResponse);
-
-        if (string.IsNullOrEmpty(finalCleanReply))
-        {
-            finalCleanReply = "Anlayamad�m vak!";
-        }
-
-        UpdateLastHistoryLine(finalCleanReply);
-        isWaitingForResponse = false;
-    }
-
-    /// <summary>
-    /// Haz�r ��p kal�plar� ("Size nas�l yard�mc� olabilirim" vb.) metinden ay�ran ak�ll� filtre
-    /// </summary>
-    private string FilterFinalResponse(string input)
-    {
-        string cleaned = CleanSystemTags(input);
-        if (string.IsNullOrEmpty(cleaned)) return "";
-
-        string[] sentences = Regex.Split(cleaned, @"(?<=[.?!])");
-        List<string> validList = new List<string>();
-
-        string[] blacklistedPatterns = { "yard�mc� olabilirim", "yard�m edebilirim", "neler yard�m", "size nas�l" };
-
-        foreach (string s in sentences)
-        {
-            string trimmed = s.Trim();
-            if (string.IsNullOrEmpty(trimmed) || trimmed.Length < 2) continue;
-
-            bool hasPattern = false;
-            string lowerSentence = trimmed.ToLower();
-            foreach (string pattern in blacklistedPatterns)
-            {
-                if (lowerSentence.Contains(pattern))
-                {
-                    hasPattern = true;
-                    break;
-                }
-            }
-
-            if (!hasPattern)
-            {
-                validList.Add(trimmed);
-            }
-        }
-
-        if (validList.Count == 0) return cleaned;
-
-        return string.Join(" ", validList);
-    }
-
-    private string CleanSystemTags(string input)
-    {
-        if (string.IsNullOrEmpty(input)) return "";
-        return input.Replace("<|im_end|>", "").Replace("<|im_start|>", "")
-                    .Replace("<|user|>", "").Replace("<|assistant|>", "")
-                    .Replace("assistant", "").Replace("user", "")
-                    .Replace("system", "").Trim();
-    }
-
-    private void UpdateLastHistoryLine(string newContent)
-    {
-        string currentText = chatHistory.text;
-        int lastIndex = currentText.LastIndexOf(BotPrefix);
-
-        if (lastIndex >= 0)
-        {
-            chatHistory.text = currentText.Substring(0, lastIndex) + $"{BotPrefix} {newContent}";
-        }
+        if (isOpen && statusLabel != null) statusLabel.text = StatusText();
+        if (isOpen && Input.GetKeyDown(closeKey)) Close();
+        else if (Input.GetKeyDown(toggleKey) && Input.GetKey(modifierKey) && !IsTyping) Toggle();
     }
 
     private void OnDestroy()
     {
-        if (playerInput != null) playerInput.onEndEdit.RemoveListener(OnInputFieldSubmit);
+        if (memory != null) memory.Changed -= RefreshMemory;
+        if (portrait != null) portrait.Poked -= OnPoke;
+        if (settings != null) settings.Changed -= ApplySettings;
+        if (DuckModels.Instance != null) DuckModels.Instance.Changed -= OnModelChanged;
+    }
+
+    /// <summary>
+    /// ayarlardaki üretim değerlerini ajana uygular; sistem promptu bir sonraki mesajda yeniden kurulur
+    /// </summary>
+    private void ApplySettings()
+    {
+        ApplyPortraitLayout();
+        if (activeLLMCharacter == null) return;
+        activeLLMCharacter.numPredict = settings != null ? settings.Value.maxTokens : maxTokens;
+        if (settings != null) activeLLMCharacter.temperature = settings.Value.temperature;
+    }
+
+    // model değişince ajan yeni LLM'e bağlanır, geçmiş bir sonraki mesajda yeniden yüklenir
+    private void OnModelChanged() => needReplayFlag = true;
+
+    ////////////////////// aç kapat
+
+    // başlıkta model durumu: yükleniyor, hazır, hata (ayrıntı Ayarlar > Tanılama'da)
+    private string StatusText()
+    {
+        LLM llm = activeLLMCharacter != null ? activeLLMCharacter.llm : null;
+        if (llm == null) return "Model yok";
+        if (llm.failed) return "Model açılamadı (Ayarlar > Tanılama)";
+        if (DuckModels.Instance != null && DuckModels.Instance.Loading) return DuckModels.Instance.Status;
+        if (!llm.started) return "Model yükleniyor...";
+        return busyFlag ? "Düşünüyor..." : "Hazır";
+    }
+
+    public void Toggle()
+    {
+        if (isOpen) Close();
+        else Open();
+    }
+
+    /// <summary>
+    /// pencereyi açar, duck'a Busy bildirir; zaman durdurulmaz
+    /// </summary>
+    public void Open()
+    {
+        if (window == null) return;
+        isOpen = true;
+        DuckUI ui = DuckUI.Instance;
+        window.sizeDelta = new Vector2(Mathf.Min(windowSize.x, ui.CanvasSize.x - screenMargin * 2f), Mathf.Min(windowSize.y, ui.CanvasSize.y - screenMargin * 2f));
+        window.gameObject.SetActive(true);
+        if (duck != null) duck.Busy = true;
+        ApplyPortraitLayout();
+        ShowChat();
+        input.ActivateInputField();
+    }
+
+    public void OpenMemory()
+    {
+        Open();
+        ShowMemory();
+    }
+
+    public void Close()
+    {
+        if (window == null) return;
+        isOpen = false;
+        window.gameObject.SetActive(false);
+        if (duck != null) duck.Busy = false;
+        if (portrait != null) portrait.Show(false);
+    }
+
+    private void ShowChat()
+    {
+        chatView.SetActive(true);
+        memoryView.SetActive(false);
+        titleLabel.text = current.title;
+        RefreshHistory();
+    }
+
+    private void ShowMemory()
+    {
+        chatView.SetActive(false);
+        memoryView.SetActive(true);
+        titleLabel.text = "Hafıza";
+        RefreshMemory();
+    }
+
+    ////////////////////// pencere kurulumu
+
+    /// <summary>
+    /// başlık, sol kenar (sohbetler), ana alan (konuşma ve hafıza görünümü) kurulur
+    /// </summary>
+    private void BuildWindow()
+    {
+        DuckUI ui = DuckUI.Instance;
+        window = ui.Box(ui.CanvasRect, "ChatWindow", ui.Panel).rectTransform;
+        window.anchorMin = new Vector2(.5f, .5f);
+        window.anchorMax = new Vector2(.5f, .5f);
+        BuildHeader(ui);
+        BuildSidebar(ui);
+        mainRect = ui.NewRect(window, "Main");
+        DuckUI.Place(mainRect, Vector2.zero, Vector2.one, new Vector2(sidebarWidth + gap * 2f, gap), new Vector2(-gap, -(headerHeight + gap)));
+        BuildChatView(ui, mainRect);
+        BuildMemoryView(ui, mainRect);
+        BuildPortrait(ui);
+        ShowChat();
+        ShowSessions();
+    }
+
+    /// <summary>
+    /// sağ kenarda duck portresi paneli; ChatPortrait kamerasının görüntüsünü buraya basar
+    /// </summary>
+    private void BuildPortrait(DuckUI ui)
+    {
+        if (portrait == null) return;
+        portraitPanel = ui.Box(window, "Portrait", ui.PanelAlt).rectTransform;
+        DuckUI.Place(portraitPanel, new Vector2(1f, 0f), Vector2.one, new Vector2(-(portraitWidth + gap), gap), new Vector2(-gap, -(headerHeight + gap)));
+        portrait.Attach(ui, portraitPanel);
+        portrait.Poked += OnPoke;
+    }
+
+    // portre açık / kapalıya göre ana alan genişler ya da daralır, kamera yalnızca pencere açıkken çizer
+    private void ApplyPortraitLayout()
+    {
+        if (mainRect == null) return;
+        bool show = portrait != null && (settings == null || settings.Value.portraitFlag);
+        if (portraitPanel != null) portraitPanel.gameObject.SetActive(show);
+        mainRect.offsetMax = new Vector2(show ? -(portraitWidth + gap * 2f) : -gap, mainRect.offsetMax.y);
+        if (portrait != null) portrait.Show(show && isOpen);
+    }
+
+    // portreye tıklayınca duck tepki verir, sohbete küçük bir not düşer (modele gitmez)
+    private void OnPoke()
+    {
+        DuckAvatar av = duck != null ? duck.Avatar : null;
+        if (av != null) av.Poke();
+        if (DuckMood.Instance != null) DuckMood.Instance.Interacted(DuckAnim.Pet);
+        bool same = current.lines.Count > 0 && current.lines[current.lines.Count - 1].text == pokeNote;
+        if (same) return;
+        AddLine(RoleNote, pokeNote);
+        RefreshHistory();
+        SaveStore();
+    }
+
+    private void BuildHeader(DuckUI ui)
+    {
+        RectTransform header = ui.Box(window, "Header", ui.PanelAlt).rectTransform;
+        DuckUI.Place(header, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -headerHeight), Vector2.zero);
+        titleLabel = ui.Label(header, "", ui.FontSize + 2f, ui.Accent);
+        DuckUI.Fit(titleLabel.rectTransform, gap * 1.5f, 0f, headerHeight + gap + statusWidth, 0f);
+        statusLabel = ui.Label(header, "", ui.FontSize * .8f, ui.Dim, TextAlignmentOptions.Right);
+        DuckUI.Place(statusLabel.rectTransform, new Vector2(1f, 0f), Vector2.one, new Vector2(-(headerHeight + gap + statusWidth), 0f), new Vector2(-(headerHeight + gap), 0f));
+        Button close = ui.MakeButton(header, "X", Close);
+        DuckUI.Place(close.GetComponent<RectTransform>(), new Vector2(1f, 0f), Vector2.one, new Vector2(-headerHeight, 4f), new Vector2(-4f, -4f));
+    }
+
+    private void BuildSidebar(DuckUI ui)
+    {
+        RectTransform side = ui.NewRect(window, "Sidebar");
+        DuckUI.Place(side, Vector2.zero, new Vector2(0f, 1f), new Vector2(gap, gap), new Vector2(gap + sidebarWidth, -(headerHeight + gap)));
+        Button add = ui.MakeButton(side, "+ Yeni sohbet", StartNew, true);
+        DuckUI.Place(add.GetComponent<RectTransform>(), new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -rowHeight), Vector2.zero);
+        Button mem = ui.MakeButton(side, "Hafıza", ShowMemory);
+        DuckUI.Place(mem.GetComponent<RectTransform>(), Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, rowHeight));
+        ScrollRect list = ui.MakeScroll(side, out sessionList, ui.PanelAlt, 4f);
+        DuckUI.Place(list.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, new Vector2(0f, rowHeight + gap), new Vector2(0f, -(rowHeight + gap)));
+    }
+
+    private void BuildChatView(DuckUI ui, RectTransform main)
+    {
+        chatView = ui.NewRect(main, "ChatView").gameObject;
+        DuckUI.Fit(chatView.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f);
+        historyScroll = ui.MakeScroll(chatView.transform, out RectTransform content, ui.PanelAlt);
+        DuckUI.Place(historyScroll.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, new Vector2(0f, inputHeight + gap), Vector2.zero);
+        historyLabel = ui.Label(content, "", ui.FontSize, ui.Text);
+        input = ui.MakeInput(chatView.transform, "Bir şey yaz ve enter'a bas...", ss => Send());
+        DuckUI.Place(input.GetComponent<RectTransform>(), Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(-(sendWidth + gap), inputHeight));
+        Button send = ui.MakeButton(chatView.transform, "Gönder", Send, true);
+        DuckUI.Place(send.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-sendWidth, 0f), new Vector2(0f, inputHeight));
+    }
+
+    private void BuildMemoryView(DuckUI ui, RectTransform main)
+    {
+        memoryView = ui.NewRect(main, "MemoryView").gameObject;
+        DuckUI.Fit(memoryView.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f);
+        ScrollRect list = ui.MakeScroll(memoryView.transform, out memoryList, ui.PanelAlt, 4f);
+        DuckUI.Place(list.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, new Vector2(0f, inputHeight + gap), Vector2.zero);
+        Button clear = ui.MakeButton(memoryView.transform, "Hepsini unut", () => { if (memory != null) memory.Clear(); });
+        DuckUI.Place(clear.GetComponent<RectTransform>(), Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, inputHeight));
+    }
+
+    ////////////////////// sohbet listesi
+
+    private void LoadStore()
+    {
+        try
+        {
+            if (File.Exists(path)) JsonUtility.FromJsonOverwrite(File.ReadAllText(path), store);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("sohbetler okunamadı: " + e.Message);
+        }
+        if (store.sessions.Count == 0) NewSession();
+        current = store.sessions.Find(ss => ss.id == store.currentId) ?? store.sessions[0];
+        store.currentId = current.id;
+    }
+
+    private void SaveStore()
+    {
+        try
+        {
+            File.WriteAllText(path, JsonUtility.ToJson(store, true));
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("sohbetler yazılamadı: " + e.Message);
+        }
+    }
+
+    private Session NewSession()
+    {
+        Session gg = new Session { id = Guid.NewGuid().ToString("N"), title = newTitle };
+        store.sessions.Insert(0, gg);
+        return gg;
+    }
+
+    // boş bir sohbet zaten açıksa yenisini üretmez
+    private void StartNew()
+    {
+        if (busyFlag) return;
+        if (current.lines.Count > 0) Select(NewSession());
+        else Select(current);
+    }
+
+    private void Select(Session s)
+    {
+        if (busyFlag) return;
+        current = s;
+        store.currentId = s.id;
+        needReplayFlag = true; // model geçmişi bir sonraki mesajda bu sohbete göre kurulur
+        ShowSessions();
+        ShowChat();
+        SaveStore();
+        if (input != null) input.ActivateInputField();
+    }
+
+    private void Delete(Session s)
+    {
+        if (busyFlag) return;
+        store.sessions.Remove(s);
+        if (store.sessions.Count == 0) NewSession();
+        if (s == current) Select(store.sessions[0]);
+        else
+        {
+            ShowSessions();
+            SaveStore();
+        }
+    }
+
+    private void ShowSessions()
+    {
+        DuckUI ui = DuckUI.Instance;
+        ui.Clear(sessionList);
+        foreach (Session s in store.sessions)
+        {
+            RectTransform row = ui.NewRect(sessionList, "Row");
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = rowHeight;
+            Button pick = ui.MakeButton(row, s.title, () => Select(s), false, TextAlignmentOptions.Left);
+            pick.image.color = s == current ? ui.Selected : ui.PanelAlt;
+            DuckUI.Place(pick.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-(rowHeight + 4f), 0f));
+            Button del = ui.MakeButton(row, "x", () => Delete(s));
+            DuckUI.Place(del.GetComponent<RectTransform>(), new Vector2(1f, 0f), Vector2.one, new Vector2(-rowHeight, 0f), Vector2.zero);
+        }
+    }
+
+    ////////////////////// hafıza görünümü
+
+    private void RefreshMemory()
+    {
+        if (memoryList == null) return;
+        DuckUI ui = DuckUI.Instance;
+        ui.Clear(memoryList);
+        if (memory == null) return;
+        if (memory.Facts.Count == 0) ui.Label(memoryList, "Henüz seni tanımıyorum. \"Kedileri çok severim\" gibi şeyler yazarsan not alırım.", ui.FontSize, ui.Dim);
+        foreach (DuckMemory.Fact f in new List<DuckMemory.Fact>(memory.Facts))
+        {
+            RectTransform row = ui.NewRect(memoryList, "Fact");
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = rowHeight;
+            string mark = f.like ? "<color=#7CE38B>seviyor</color>" : "<color=#FF7A7A>sevmiyor</color>";
+            TextMeshProUGUI lb = ui.Label(row, mark + "  " + f.text.Replace("<", "<\u200B"), ui.FontSize, ui.Text);
+            DuckUI.Place(lb.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-(rowHeight + 4f), 0f));
+            Button del = ui.MakeButton(row, "x", () => memory.Remove(f));
+            DuckUI.Place(del.GetComponent<RectTransform>(), new Vector2(1f, 0f), Vector2.one, new Vector2(-rowHeight, 0f), Vector2.zero);
+        }
+    }
+
+    ////////////////////// konuşma
+
+    private Line AddLine(string role, string text)
+    {
+        Line gg = new Line { role = role, text = text };
+        current.lines.Add(gg);
+        return gg;
+    }
+
+    /// <summary>
+    /// yazıyı gönderir, cevabı akış halinde gösterir; cevap gelene kadar yeni mesaj alınmaz
+    /// </summary>
+    public async void Send()
+    {
+        if (busyFlag || activeLLMCharacter == null) return;
+        string text = input.text.Trim();
+        if (string.IsNullOrEmpty(text)) return;
+        input.text = "";
+        input.ActivateInputField();
+        busyFlag = true;
+        try
+        {
+            await ReplayIfNeeded(); // yeni satırlar eklenmeden önce, yoksa model eksik cevaplı mesajı görür
+            AddLine(RoleUser, text);
+            if (current.title == newTitle) current.title = Shorten(text);
+            store.sessions.Remove(current);
+            store.sessions.Insert(0, current);
+            Learn(text);
+            if (DuckMood.Instance != null) DuckMood.Instance.Chatted();
+            pendingLine = AddLine(RoleBot, thinkingText);
+            lastReply = "";
+            titleLabel.text = current.title;
+            ShowSessions();
+            RefreshHistory();
+            ApplyPrompt();
+            string result = await activeLLMCharacter.Chat(text, HandleReply);
+            pendingLine.text = Clean(string.IsNullOrEmpty(lastReply) ? result : lastReply);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("sohbet hatası: " + e.Message);
+            if (pendingLine != null) pendingLine.text = "";
+        }
+        if (pendingLine != null && string.IsNullOrEmpty(pendingLine.text)) pendingLine.text = fallbackText;
+        if (pendingLine != null && settings != null && settings.Value.speakChatFlag && DuckVoice.Instance != null) DuckVoice.Instance.Speak(pendingLine.text);
+        pendingLine = null;
+        busyFlag = false;
+        RefreshHistory();
+        SaveStore();
+    }
+
+    /// <summary>
+    /// duck'ın kendi başına sorduğu tek seferlik soru, sohbet geçmişine yazılmaz
+    /// </summary>
+    public async void Ask(string query, Action<string> done)
+    {
+        if (busyFlag || activeLLMCharacter == null)
+        {
+            done?.Invoke("");
+            return;
+        }
+        busyFlag = true;
+        string reply = "";
+        try
+        {
+            ApplyPrompt();
+            reply = await activeLLMCharacter.Chat(query, null, null, false);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("soru hatası: " + e.Message);
+        }
+        busyFlag = false;
+        done?.Invoke(Clean(reply));
+    }
+
+    // sistem promptu + duck'ın bildikleri, değişmediyse model tarafı yeniden kurulmaz
+    private void ApplyPrompt()
+    {
+        string core = settings != null ? settings.BuildPrompt(basePrompt) : basePrompt;
+        bool useMemory = memory != null && (settings == null || settings.Value.memoryFlag);
+        activeLLMCharacter.systemPrompt = core + (useMemory ? memory.PromptBlock() : "");
+    }
+
+    private void Learn(string text)
+    {
+        if (memory == null) return;
+        foreach (DuckMemory.Fact f in memory.Learn(text))
+        {
+            if (announceLearnFlag && f.count == 1) AddLine(RoleNote, $"Not aldım: {f.text} {(f.like ? "seviyorsun" : "sevmiyorsun")}");
+        }
+    }
+
+    // model geçmişi akışta cumulative geliyorsa üstüne yazar, parça geliyorsa ekler
+    private void HandleReply(string incoming)
+    {
+        if (incoming.StartsWith(lastReply, StringComparison.Ordinal)) lastReply = incoming;
+        else lastReply += incoming;
+        string gg = Clean(lastReply);
+        if (pendingLine == null || string.IsNullOrEmpty(gg)) return;
+        pendingLine.text = gg;
+        RefreshHistory();
+    }
+
+    /// <summary>
+    /// seçili sohbetin son satırlarını (kullanıcı-duck çiftleri) modelin geçmişine yükler
+    /// </summary>
+    private async Task ReplayIfNeeded()
+    {
+        if (!needReplayFlag) return;
+        needReplayFlag = false;
+        await activeLLMCharacter.ClearHistory();
+        List<Line> msgs = current.lines.FindAll(ll => ll.role != RoleNote);
+        for (int i = Mathf.Max(0, msgs.Count - replayLines); i + 1 < msgs.Count; i++)
+        {
+            if (msgs[i].role != RoleUser || msgs[i + 1].role != RoleBot) continue;
+            await activeLLMCharacter.AddUserMessage(msgs[i].text);
+            await activeLLMCharacter.AddAssistantMessage(msgs[i + 1].text);
+            i++;
+        }
+    }
+
+    ////////////////////// görünüm
+
+    private void RefreshHistory()
+    {
+        if (historyLabel == null) return;
+        StringBuilder sb = new StringBuilder();
+        foreach (Line l in current.lines) sb.AppendLine(Format(l));
+        historyLabel.text = sb.ToString();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(historyLabel.transform.parent as RectTransform);
+        historyScroll.verticalNormalizedPosition = 0f;
+    }
+
+    // kullanıcı ya da model metnindeki "<" işaretleri etiket sanılmasın
+    private string Format(Line l)
+    {
+        string t = l.text.Replace("<", "<\u200B");
+        if (l.role == RoleUser) return $"<color=#{ColorUtility.ToHtmlStringRGB(userColor)}><b>{userName}:</b></color> {t}";
+        if (l.role == RoleBot) return $"<color=#{ColorUtility.ToHtmlStringRGB(botColor)}><b>{botName}:</b></color> {t}";
+        return $"<color=#{ColorUtility.ToHtmlStringRGB(DuckUI.Instance.Dim)}><i>{t}</i></color>";
+    }
+
+    private string Shorten(string text) => text.Length <= titleLength ? text : text.Substring(0, titleLength) + "...";
+
+    ////////////////////// cevap temizleme
+
+    /// <summary>
+    /// sistem etiketlerini ve hazır çöp kalıpları ("size nasıl yardımcı olabilirim" vb.) ayıklar
+    /// </summary>
+    public string Clean(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return "";
+        string gg = Regex.Replace(raw, @"<\|[^|>]*\|>", "");
+        gg = Regex.Replace(gg, @"(?im)^\s*(assistant|user|system)\s*:?\s*$", "").Trim();
+        List<string> valid = new List<string>();
+        foreach (string s in Regex.Split(gg, @"(?<=[.?!])"))
+        {
+            string t = s.Trim();
+            if (t.Length >= 2 && !HasBlacklisted(t)) valid.Add(t);
+        }
+        return valid.Count == 0 ? gg : string.Join(" ", valid);
+    }
+
+    private bool HasBlacklisted(string sentence)
+    {
+        foreach (string gg in blacklistedPatterns)
+        {
+            if (sentence.IndexOf(gg, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        }
+        return false;
     }
 }
