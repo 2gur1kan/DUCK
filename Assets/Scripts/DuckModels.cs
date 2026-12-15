@@ -88,17 +88,66 @@ public class DuckModels : MonoBehaviour
         if (!File.Exists(gg)) File.WriteAllText(gg, text, new UTF8Encoding(true));
     }
 
-    // ilk model hazır olunca kayıtlı harici model varsa ona geçer, açılamazsa yerleşikte kalır
+    /// <summary>
+    /// ilk model hazır (ya da açılamamış) olunca: kayıtlı harici model varsa ona geçer;
+    /// yerleşik model hiç açılamadıysa (dosya bulunamadı vb.) kurtarma dener
+    /// </summary>
     private async Task StartupLoad()
     {
-        while (chat == null || chat.Agent == null || chat.Agent.llm == null || !chat.Agent.llm.started) await Task.Yield();
-        builtinModel = chat.Agent.llm.model;
+        while (chat == null || chat.Agent == null || chat.Agent.llm == null) await Task.Yield();
+        LLM llm = chat.Agent.llm;
+        while (!llm.started && !llm.failed) await Task.Yield();
+        builtinModel = llm.model;
+        bool broken = llm.failed;
         DuckSettings s = DuckSettings.Instance;
-        if (s == null || string.IsNullOrEmpty(s.Value.llmPath)) return;
-        if (File.Exists(s.Value.llmPath) && await Load(s.Value.llmPath)) return;
-        SetStatus("Kayıtlı model açılamadı, yerleşik model kullanılıyor");
-        s.Value.llmPath = "";
-        s.Apply();
+        string want = s != null ? s.Value.llmPath : "";
+        if (!string.IsNullOrEmpty(want) && File.Exists(want) && await Load(want)) return;
+        if (!string.IsNullOrEmpty(want) && s != null)
+        {
+            SetStatus("Kayıtlı model açılamadı, yerleşik model kullanılıyor");
+            s.Value.llmPath = "";
+            s.Apply();
+        }
+        if (broken) await Recover();
+    }
+
+    /// <summary>
+    /// yerleşik model açılamadıysa aynı adlı dosyayı bilinen konumlarda, yoksa Models/LLM içindeki ilk uyumlu gguf'u yükler
+    /// </summary>
+    private async Task Recover()
+    {
+        string found = FindModel(Path.GetFileName(builtinModel));
+        if (found == null)
+        {
+            SetStatus("Model bulunamadı: " + builtinModel + ". Models/LLM klasörüne bir .gguf koy ve Ayarlar > Model'den seç");
+            return;
+        }
+        SetStatus("Yerleşik model açılamadı, bulundu: " + found);
+        await Load(found);
+    }
+
+    // proje içindeki olası StreamingAssets konumları (taşınmış klasörler dahil)
+    private string[] StreamingDirs() => new[]
+    {
+        Path.Combine(Application.dataPath, "StreamingAssets"),
+        Path.Combine(Application.dataPath, "Ai Agent", "StreamingAssets")
+    };
+
+    private string FindModel(string name)
+    {
+        List<string> dirs = new List<string>(StreamingDirs());
+        dirs.Add(Dir("LLM"));
+        foreach (string dir in dirs)
+        {
+            string gg = Path.Combine(dir, name);
+            if (name.Length > 0 && File.Exists(gg)) return gg;
+        }
+        foreach (string dir in dirs)
+        {
+            if (!Directory.Exists(dir)) continue;
+            foreach (string f in Directory.GetFiles(dir, "*.gguf")) if (Inspect(f).ok) return f;
+        }
+        return null;
     }
 
     ////////////////////// tarama ve denetim
@@ -118,6 +167,11 @@ public class DuckModels : MonoBehaviour
             list.Add(b);
         }
         foreach (string f in Directory.GetFiles(Dir("LLM"), "*.gguf")) list.Add(Inspect(f));
+        foreach (string dir in StreamingDirs())
+        {
+            if (!Directory.Exists(dir)) continue;
+            foreach (string f in Directory.GetFiles(dir, "*.gguf")) if (!list.Exists(ii => ii.path == f)) list.Add(Inspect(f));
+        }
         return list;
     }
 
@@ -254,7 +308,9 @@ public class DuckModels : MonoBehaviour
     {
         LLM old = agent.llm;
         object before = agent.llmAgent;
+        bool kick = before == null; // ajan hiç kurulmadıysa (ilk model açılamadı) başlangıç kurulumu elle çalıştırılır
         agent.llm = fresh;
+        if (kick) agent.Start();
         float limit = Time.realtimeSinceStartup + swapTimeoutSec;
         while (agent.llmAgent == before && Time.realtimeSinceStartup < limit) await Task.Yield();
         if (agent.llmAgent == before) throw new Exception("ajan yeni modele bağlanamadı");

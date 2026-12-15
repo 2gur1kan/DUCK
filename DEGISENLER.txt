@@ -1,0 +1,6 @@
+DUCK - bu teslimde degisen dosyalar
+
+YENI:
+  Assets/Scripts/DuckKnowledge.cs.meta
+
+DEGISEN:

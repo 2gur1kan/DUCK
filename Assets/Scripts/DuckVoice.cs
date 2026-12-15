@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Networking;
 
 /// <summary>
 /// duck'ın sesi: metni dış bir ses motoruyla wav'a çevirip çalar
@@ -18,7 +19,7 @@ public class DuckVoice : MonoBehaviour
 {
     public static DuckVoice Instance;
 
-    public enum VoiceEngine { Off, Sapi, Piper }
+    public enum VoiceEngine { Off, Sapi, Piper, Http, Command }
 
     public class VoiceInfo
     {
@@ -26,6 +27,16 @@ public class DuckVoice : MonoBehaviour
         public string id = ""; // sapi ses adı ya da piper model yolu
         public bool ok;
         public string note = "";
+    }
+
+    [System.Serializable]
+    private class SpeechRequest
+    {
+        public string model;
+        public string input;
+        public string voice;
+        public string response_format = "wav";
+        public float speed = 1f;
     }
 
     [System.Serializable]
@@ -51,6 +62,11 @@ public class DuckVoice : MonoBehaviour
     [SerializeField] private float piperMinScale = .5f;
     [SerializeField] private float piperMaxScale = 2f;
     [SerializeField] private int loudnessSamples = 256; // ağız animasyonu için ses şiddeti ölçümü
+
+    [Header("Http")]
+    [SerializeField] private float httpSpeedStep = .05f; // hız birimi başına konuşma hızı değişimi
+    [SerializeField] private float httpSpeedMin = .25f;
+    [SerializeField] private float httpSpeedMax = 4f;
 
     [Header("Piper")]
     [SerializeField] private string piperExeName = "piper.exe";
@@ -196,10 +212,22 @@ $s.Dispose()";
         string voice = settings.Value.voiceName ?? "";
         int rate = settings.Value.voiceRate;
         string piperExe = PiperExe;
-        string wav = await Task.Run(() => Synthesize(engine, clean, voice, rate, piperExe, id));
+        string cmd = settings.Value.voiceCmd ?? "";
+        if (engine == (int)VoiceEngine.Http)
+        {
+            StartCoroutine(SpeakHttp(clean, id, settings.Value));
+            return;
+        }
+        string wav = await Task.Run(() => Synthesize(engine, clean, voice, rate, piperExe, cmd, id));
         if (id != speakId || wav == null) return;
         AudioClip clip = ReadWav(wav);
         TryDelete(wav);
+        PlayClip(clip);
+    }
+
+    // çalınabilir klip yoksa hatayı kaydeder
+    private void PlayClip(AudioClip clip)
+    {
         if (clip == null)
         {
             lastError = "ses dosyası okunamadı";
@@ -208,6 +236,36 @@ $s.Dispose()";
         lastError = "";
         source.clip = clip;
         source.Play();
+    }
+
+    /// <summary>
+    /// OpenAI uyumlu bir konuşma sunucusuna (genelde yerel) metni gönderir, dönen wav'ı çalar
+    /// adres http ya da https olmalı; metin bu adrese gider
+    /// </summary>
+    private IEnumerator SpeakHttp(string text, int id, DuckSettings.Data d)
+    {
+        if (!System.Uri.TryCreate(d.voiceUrl, System.UriKind.Absolute, out System.Uri uri) || (uri.Scheme != "http" && uri.Scheme != "https"))
+        {
+            lastError = "sunucu adresi geçersiz (http://... olmalı)";
+            yield break;
+        }
+        SpeechRequest body = new SpeechRequest { model = d.voiceModel, input = text, voice = d.voiceName, speed = Mathf.Clamp(1f + d.voiceRate * httpSpeedStep, httpSpeedMin, httpSpeedMax) };
+        using (UnityWebRequest req = new UnityWebRequest(uri.AbsoluteUri, UnityWebRequest.kHttpVerbPOST))
+        {
+            req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(body)));
+            req.downloadHandler = new DownloadHandlerBuffer();
+            req.SetRequestHeader("Content-Type", "application/json");
+            if (!string.IsNullOrEmpty(d.voiceKey)) req.SetRequestHeader("Authorization", "Bearer " + d.voiceKey);
+            req.timeout = (int)timeoutSec;
+            yield return req.SendWebRequest();
+            if (id != speakId) yield break;
+            if (req.result != UnityWebRequest.Result.Success)
+            {
+                lastError = "http hatası: " + req.error;
+                yield break;
+            }
+            PlayClip(ReadWav(req.downloadHandler.data));
+        }
     }
 
     public void Stop()
@@ -238,12 +296,12 @@ $s.Dispose()";
 
     ////////////////////// sentez (arka plan iş parçacığı)
 
-    private string Synthesize(int engine, string text, string voice, int rate, string piperExe, int id)
+    private string Synthesize(int engine, string text, string voice, int rate, string piperExe, string cmd, int id)
     {
         string outFile = Path.Combine(tempDir, "utt_" + id + ".wav");
         try
         {
-            bool ok = engine == (int)VoiceEngine.Piper ? SynthPiper(text, voice, rate, piperExe, outFile) : SynthSapi(text, voice, rate, outFile);
+            bool ok = engine == (int)VoiceEngine.Piper ? SynthPiper(text, voice, rate, piperExe, outFile) : engine == (int)VoiceEngine.Command ? SynthCommand(text, voice, cmd, outFile) : SynthSapi(text, voice, rate, outFile);
             return ok && File.Exists(outFile) ? outFile : null;
         }
         catch (Exception e)
@@ -264,6 +322,44 @@ $s.Dispose()";
         if (code == 0) return true;
         lastError = "sapi hatası: " + (se.Trim().Length > 0 ? se.Trim() : "çıkış kodu " + code);
         return false;
+    }
+
+    /// <summary>
+    /// kullanıcının yazdığı komut şablonunu çalıştırır; {line} metnin kendisi (tırnaklı), {text} metin dosyası, {out} üretilecek wav, {voice} ses adı yerine geçer
+    /// </summary>
+    private bool SynthCommand(string text, string voice, string cmd, string outFile)
+    {
+        if (!SplitCommand(cmd, out string exe, out string args))
+        {
+            lastError = "komut boş (Ayarlar > Ses)";
+            return false;
+        }
+        string textFile = outFile + ".txt";
+        File.WriteAllText(textFile, text, new UTF8Encoding(false));
+        args = args.Replace("{line}", Q(text)).Replace("{text}", Q(textFile)).Replace("{out}", Q(outFile)).Replace("{voice}", voice.Contains(" ") ? Q(voice) : voice);
+        int code = RunProc(exe, args, tempDir, null, out string so, out string se);
+        TryDelete(textFile);
+        if (code == 0) return true;
+        lastError = "komut hatası: " + (se.Trim().Length > 0 ? se.Trim() : "çıkış kodu " + code);
+        return false;
+    }
+
+    // "exe argümanlar" biçimindeki komutu ayırır, exe tırnaklı olabilir
+    private static bool SplitCommand(string cmd, out string exe, out string args)
+    {
+        exe = "";
+        args = "";
+        cmd = cmd == null ? "" : cmd.Trim();
+        if (cmd.Length == 0) return false;
+        int end = cmd[0] == '"' ? cmd.IndexOf('"', 1) : cmd.IndexOf(' ');
+        if (end < 0)
+        {
+            exe = cmd.Trim('"');
+            return true;
+        }
+        exe = cmd.Substring(0, end).Trim('"');
+        args = cmd.Substring(end + 1).Trim();
+        return true;
     }
 
     private bool SynthPiper(string text, string model, int rate, string exe, string outFile)
@@ -355,9 +451,10 @@ $s.Dispose()";
     /// <summary>
     /// 16 bit pcm wav dosyasını AudioClip'e çevirir (sapi ve piper bu biçimi üretir), desteklenmiyorsa null
     /// </summary>
-    private AudioClip ReadWav(string path)
+    private AudioClip ReadWav(string path) => ReadWav(File.ReadAllBytes(path));
+
+    private AudioClip ReadWav(byte[] b)
     {
-        byte[] b = File.ReadAllBytes(path);
         int pos = WavHeaderSkip;
         int channels = 0, rate = 0, bits = 0, fmt = 0, dataPos = -1, dataLen = 0;
         while (pos + WavChunkHead <= b.Length)

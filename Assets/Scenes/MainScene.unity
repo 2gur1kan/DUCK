@@ -155,6 +155,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 3
   flySpeed: 4
+  accel: 40
+  edgeMargin: 0.8
   audioSource: {fileID: 408417711}
   talkSounds:
   - {fileID: 8300000, guid: d0bb375f4c8797f4eaee6a4e81e2c2ed, type: 3}
@@ -165,6 +167,37 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   isGrounded: 0
+  groundCheckInterval: 0.1
+  grabRadius: 0.3
+  dragMargin: 0.3
+  dragVelBlend: 0.5
+  throwScale: 1
+  maxThrowSpeed: 15
+  throwTime: 0.6
+  modifierKey: 304
+  manualKey: 109
+  talkLines:
+  - Vak!
+  - "Karn\u0131m ac\u0131kt\u0131 vak..."
+  - "Biraz y\xFCr\xFCsem mi?"
+  - "Bug\xFCn hava \xE7ok g\xFCzel vak!"
+  - "Bana bir \u015Fey sor!"
+  talkChance: 0.15
+  flyChance: 0.15
+  airMoveChance: 0.9
+  restChance: 0.5
+  walkTimeMin: 1.5
+  walkTimeMax: 3
+  takeoffTime: 0.8
+  airTimeMin: 1
+  airTimeMax: 2.5
+  restTimeMin: 1
+  restTimeMax: 2
+  talkFallbackSec: 1.5
+  airDirYMin: -0.3
+  airDirYMax: 0.8
+  walkVelLimit: 0.1
+  flipLimit: 0.1
 --- !u!4 &212489483
 Transform:
   m_ObjectHideFlags: 0
@@ -327,6 +360,43 @@ MonoBehaviour:
   duck: {fileID: 0}
   memory: {fileID: 0}
   chatPanel: {fileID: 1678839554}
+  modifierKey: 304
+  toggleKey: 105
+  closeKey: 27
+  windowSize: {x: 1180, y: 600}
+  portraitWidth: 320
+  screenMargin: 20
+  sidebarWidth: 230
+  gap: 10
+  rowHeight: 40
+  headerHeight: 44
+  inputHeight: 44
+  sendWidth: 100
+  statusWidth: 300
+  maxTokens: 40
+  replayLines: 12
+  titleLength: 26
+  fileName: duck_chats.json
+  announceLearnFlag: 1
+  blacklistedPatterns:
+  - "yard\u0131mc\u0131 olabilirim"
+  - "yard\u0131m edebilirim"
+  - "neler yard\u0131m"
+  - "size nas\u0131l"
+  botName: "\xD6rdek"
+  userName: Siz
+  newTitle: Yeni sohbet
+  pokeNote: "\xD6rde\u011Fi ok\u015Fad\u0131n."
+  thinkingText: "D\xFC\u015F\xFCn\xFCyor..."
+  fallbackText: "Anlayamad\u0131m vak!"
+  noModelText: "Model yok. Ayarlar > Model b\xF6l\xFCm\xFCnden bir model se\xE7."
+  failedText: "Model a\xE7\u0131lamad\u0131. Ayarlar > Model'den ba\u015Fka bir .gguf
+    se\xE7 ya da Tan\u0131lama'ya bak."
+  talkCharsPerSec: 14
+  loadingText: "Model h\xE2l\xE2 y\xFCkleniyor, birazdan tekrar dene."
+  errorText: "Bir sorun oldu. Ayarlar > Tan\u0131lama'ya bak."
+  userColor: {r: 0.6, g: 0.9, b: 0.45, a: 1}
+  botColor: {r: 1, g: 0.8, b: 0, a: 1}
 --- !u!1 &312501536
 GameObject:
   m_ObjectHideFlags: 0
@@ -1557,6 +1627,520 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1208305012}
   m_CullTransparentMesh: 1
+--- !u!1 &1300000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1300000002}
+  - component: {fileID: 1300000003}
+  - component: {fileID: 1300000004}
+  - component: {fileID: 1300000005}
+  - component: {fileID: 1300000006}
+  - component: {fileID: 1300000007}
+  - component: {fileID: 1300000008}
+  - component: {fileID: 1300000009}
+  - component: {fileID: 1300000010}
+  - component: {fileID: 1300000012}
+  - component: {fileID: 1300000013}
+  - component: {fileID: 1300000014}
+  m_Layer: 0
+  m_Name: DuckSystems
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1300000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1300000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 764c7fce68eb477088deb2a493a6e833, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sourceFont: {fileID: 12800000, guid: 92adebd2ded04b448be08711fb76f93b, type: 3}
+  fallbackFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  uiScale: 1
+  sortingOrder: 50
+  autoScaleFlag: 1
+  refHeight: 1080
+  autoMin: 0.75
+  autoMax: 3
+  minUserScale: 0.1
+  cornerRadius: 14
+  fontSize: 20
+  labelPad: 10
+  hoverTint: 0.82
+  selectedAlpha: 0.35
+  scrollSpeed: 30
+  sliderThickness: 8
+  handleWidth: 18
+  valueWidth: 90
+  toggleSize: 28
+  toggleInset: 5
+  panelColor: {r: 0.11, g: 0.12, b: 0.16, a: 0.97}
+  panelAltColor: {r: 0.17, g: 0.19, b: 0.25, a: 1}
+  accentColor: {r: 1, g: 0.8, b: 0.1, a: 1}
+  textColor: {r: 0.95, g: 0.95, b: 0.95, a: 1}
+  textOnAccentColor: {r: 0.1, g: 0.1, b: 0.1, a: 1}
+  dimColor: {r: 0.6, g: 0.63, b: 0.7, a: 1}
+--- !u!114 &1300000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6caa06b49577440dbff4c0b7d26c67b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  duck: {fileID: 0}
+  maxWidth: 320
+  minWidth: 90
+  padding: 14
+  screenMargin: 12
+  headOffset: {x: 0, y: 1.3}
+  tailSize: 16
+  tailGap: 8
+  fontSize: 22
+  bubbleColor: {r: 1, g: 1, b: 1, a: 0.97}
+  textColor: {r: 0.1, g: 0.1, b: 0.12, a: 1}
+  charsPerSec: 35
+  holdBaseSec: 2
+  holdPerChar: 0.05
+  fadeSec: 0.35
+--- !u!114 &1300000005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e937aa12ee646afbdb9b93fabb95395, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  duck: {fileID: 0}
+  chat: {fileID: 0}
+  memory: {fileID: 0}
+  settingsPanel: {fileID: 0}
+  musicPanel: {fileID: 0}
+  music: {fileID: 0}
+  menuWidth: 260
+  rowHeight: 38
+  rowGap: 4
+  screenMargin: 10
+  petLines:
+  - "Vak! \xC7ok ho\u015Fuma gitti."
+  - "Biraz daha ok\u015Fa, l\xFCtfen vak."
+  - "Mmm, yumu\u015Fac\u0131k bir g\xFCn."
+  - Sen en iyisisin vak!
+  waveLines:
+  - Merhaba! Vak vak!
+  - Selam sana da!
+  - Oo, gelen kim!
+  feedLines:
+  - "Nam nam! \xC7ok te\u015Fekk\xFCrler vak."
+  - "Ekmek var m\u0131 yan\u0131nda?"
+  - "Karn\u0131m tok, ruhum mutlu!"
+  - "Yem g\xFCn\xFC bayram g\xFCn\xFC vak."
+--- !u!114 &1300000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9c3d480aea14af0805a38de2b47a7ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  chat: {fileID: 0}
+  duck: {fileID: 0}
+  fileName: duck_memory.json
+  maxFacts: 60
+  maxObjWords: 6
+  sameMinLen: 4
+  sameDiffMax: 4
+  promptFactCount: 8
+  recallCount: 3
+  talkFlag: 1
+  talkIntervalMin: 120
+  talkIntervalMax: 300
+  retrySec: 20
+  factTalkChance: 0.7
+  pickPool: 3
+  useLlmFlag: 0
+  likeLine: "Bir ara \u015Funu sevdi\u011Fini s\xF6ylemi\u015Ftin: \"{0}\". H\xE2l\xE2
+    \xF6yle mi vak?"
+  dislikeLine: "\u015Eunu sevmedi\u011Fini s\xF6ylemi\u015Ftin: \"{0}\". Fikrin de\u011Fi\u015Fti
+    mi?"
+  llmLikeQuery: "Kullan\u0131c\u0131 daha \xF6nce \u015Funu sevdi\u011Fini s\xF6ylemi\u015Fti:
+    \"{0}\". Bununla ilgili tek c\xFCmlelik, k\u0131sa ve sevimli bir soru sor."
+  llmDislikeQuery: "Kullan\u0131c\u0131 daha \xF6nce \u015Funu sevmedi\u011Fini s\xF6ylemi\u015Fti:
+    \"{0}\". Fikrinin de\u011Fi\u015Fip de\u011Fi\u015Fmedi\u011Fini tek c\xFCmleyle,
+    nazik\xE7e sor."
+  recallLikeFormat: "\u015Eunlar\u0131 sevdi\u011Fini biliyorum: {0}."
+  recallDislikeFormat: "\u015Eunlar\u0131 sevmedi\u011Fini de biliyorum: {0}."
+  noMemoryLine: "Seni daha tan\u0131m\u0131yorum. Neleri sevdi\u011Fini anlat\u0131r
+    m\u0131s\u0131n vak?"
+  questionLines:
+  - "En sevdi\u011Fin yemek ne?"
+  - "Neleri sevmezsin? Bana da s\xF6yle vak!"
+  - "Bug\xFCn seni mutlu eden bir \u015Fey oldu mu?"
+  - "Hangi m\xFCzikleri seversin?"
+  - "Hi\xE7 sevmedi\u011Fin bir \u015Fey var m\u0131? Merak ettim."
+--- !u!114 &1300000007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c240b1836fa4ad9af5c4dddb9dc3edf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fileName: duck_settings.json
+  saveDelaySec: 1
+  presets:
+  - name: "Sahnedeki varsay\u0131lan"
+    text: 
+  - name: "Ne\u015Feli \xF6rdek"
+    text: "# ROLE & IDENTITY\nYou are \xD6rdek, a cheerful, curious and slightly
+      sassy duck living on your owner's desktop.\nStay in character as a duck at
+      all times.\n\n# LANGUAGE\nSpeak only Turkish."
+  - name: "Sakin ve s\u0131cak"
+    text: "# ROLE & IDENTITY\nYou are \xD6rdek, a calm, kind and comforting duck
+      friend who lives on your owner's desktop.\nYou listen carefully and answer
+      gently.\n\n# LANGUAGE\nSpeak only Turkish."
+  - name: "K\u0131sa ve komik"
+    text: "# ROLE & IDENTITY\nYou are \xD6rdek, a witty duck who answers with short
+      jokes and playful remarks.\nNever lecture.\n\n# LANGUAGE\nSpeak only Turkish."
+  lengthChoices:
+  - label: "\xC7ok k\u0131sa"
+    rule: Answer with one very short sentence.
+  - label: "K\u0131sa"
+    rule: Answer with one or two short sentences.
+  - label: Orta
+    rule: Answer with two or three sentences.
+  - label: Uzun
+    rule: Answer with a short paragraph.
+  toneChoices:
+  - label: "Ne\u015Feli"
+    rule: Be cheerful and playful.
+  - label: Sakin
+    rule: Be calm and warm.
+  - label: Esprili
+    rule: Be witty and a little sarcastic, never rude.
+  - label: Ciddi
+    rule: Be serious and polite.
+  vakChoices:
+  - label: "Hi\xE7"
+    rule: Never use duck sounds.
+  - label: "Ara s\u0131ra"
+    rule: Use the duck sound "vak" only occasionally.
+  - label: "S\u0131k"
+    rule: Use the duck sound "vak" often.
+  fixedRules: '- Never write explanations or words in English.
+
+    - Never ask how
+    you can help; you are a friend, not an assistant.'
+--- !u!114 &1300000008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: afe55aff318346e8811e8a0054227c83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  chat: {fileID: 0}
+  knownArchs:
+  - llama
+  - qwen2
+  - qwen3
+  - gemma
+  - gemma2
+  - gemma3
+  - phi3
+  - smollm3
+  - granite
+  - olmo2
+  blockedArchs:
+  - bert
+  - nomic-bert
+  - jina-bert-v2
+  - t5
+  - t5encoder
+  - gemma-embedding
+  - clip
+  swapTimeoutSec: 20
+  settleFrames: 10
+--- !u!114 &1300000009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00385cf9ae074bf69591d6226767bedd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 0}
+  maxChars: 300
+  timeoutSec: 30
+  piperRateStep: 0.05
+  piperMinScale: 0.5
+  piperMaxScale: 2
+  loudnessSamples: 256
+  httpSpeedStep: 0.05
+  httpSpeedMin: 0.25
+  httpSpeedMax: 4
+  piperExeName: piper.exe
+  piperFolderName: piper
+  minModelBytes: 1000000
+--- !u!114 &1300000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c53c9206189c4860abe0c128e4bcceca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  chat: {fileID: 0}
+  duck: {fileID: 0}
+  windowSize: {x: 920, y: 640}
+  screenMargin: 20
+  tabWidth: 150
+  gap: 10
+  rowHeight: 40
+  listRowHeight: 58
+  headerHeight: 44
+  personaHeight: 160
+  diagRefreshSec: 1
+  perfNames:
+  - Otomatik
+  - "Y\xFCksek (sabit)"
+  - Tasarruf (sabit)
+  tabNames:
+  - Model
+  - "Ki\u015Filik"
+  - Ses
+  - Genel
+  - Sistem
+  - "Tan\u0131lama"
+  engineNames:
+  - "Kapal\u0131"
+  - Windows (SAPI)
+  - "Piper (model dosyas\u0131)"
+  - Yerel sunucu (HTTP)
+  - Komut (CLI)
+  contextNames:
+  - Otomatik
+  - 1024
+  - 2048
+  - 4096
+  - 8192
+  contextValues: 0000000000040000000800000010000000200000
+  personaTestQuery: "Kendini k\u0131saca tan\u0131t."
+  voiceTestLine: "Merhaba! Ben \xD6rdek, sesim b\xF6yle \xE7\u0131k\u0131yor vak!"
+--- !u!114 &1300000011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 212489481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0211b61027c4024953e06020efc7d75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  modelPrefab: {fileID: 0}
+  poseDB: {fileID: 0}
+  sprites: []
+  grabCollider: {fileID: 0}
+  targetHeight: 2
+  modelOffset: {x: 0, y: 0, z: 0}
+  fitColliderFlag: 1
+  colliderPad: 0.1
+  sideYaw: 90
+  cameraYaw: 180
+  turnSpeed: 540
+  faceCameraFlag: 1
+  idleFaceDelay: 2
+  lookFlag: 1
+  lookWeight: 0.7
+  chestFollow: 0.3
+  lookMaxYaw: 55
+  lookMaxPitch: 30
+  lookSmooth: 8
+  lookDepth: 4
+  postureSmooth: 5
+  refWalkSpeed: 3
+  landFlag: 1
+  danceBlendSec: 0.4
+  minIntensity: 0.35
+  defaultBpm: 110
+  refDanceBpm: 120
+  spriteBob: 0.25
+  spriteSway: 8
+  spriteSquash: 0.12
+  danceRoll: 8
+  danceTwist: 10
+  danceNod: 12
+  danceBob: 0.12
+  pokeDecay: 3
+  pokeBob: 0.15
+  pokeSquash: 0.2
+  pokeNod: 15
+  portraitLayer: 31
+  addLightFlag: 1
+  lightIntensity: 1.1
+  lightEuler: {x: 40, y: -30, z: 0}
+--- !u!114 &1300000012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bf2c04ffa6e44f9b565eb6b71e43774, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  duck: {fileID: 0}
+  extensions:
+  - .mp3
+  - .wav
+  - .ogg
+  recursiveFlag: 1
+  spectrumSize: 512
+  bassMaxHz: 200
+  onsetRatio: 1.4
+  onsetMinEnergy: 0.05
+  onsetMinGap: 0.25
+  avgSmooth: 2
+  levelGain: 1.5
+  levelSmooth: 6
+  pulseDecay: 5
+  syncStrength: 0.3
+  bpmHistory: 8
+  bpmMin: 70
+  bpmMax: 180
+  metronomeLevel: 0.8
+  nextDelay: 0.5
+  restartSec: 3
+  titleMatch: 0.5
+  minWordLength: 3
+  seekEndGuard: 0.05
+  duckingVolume: 0.35
+  duckingSpeed: 4
+--- !u!114 &1300000013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62904aa150804416b3712a9c48031b5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  duck: {fileID: 0}
+  panelWidth: 340
+  rowHeight: 34
+  listHeight: 170
+  sideGap: 70
+  anchorOffset: {x: 0, y: 0.6}
+  screenMargin: 12
+  rowGap: 4
+  idleTitle: "M\xFCzik \xE7alar"
+  repeatNames:
+  - "kapal\u0131"
+  - liste
+  - "tek par\xE7a"
+  emptyText: "Models/Music klas\xF6r\xFCne mp3, wav ya da ogg b\u0131rak."
+--- !u!114 &1300000014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc9ebd1ae7484f9d9f0eece0b9716d45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  avatar: {fileID: 0}
+  duck: {fileID: 0}
+  fov: 30
+  nearClip: 0.05
+  farClip: 50
+  bgColor: {r: 0.12, g: 0.14, b: 0.2, a: 1}
+  antiAlias: 4
+  depthBits: 16
+  minPixels: 64
+  centerFrac: 0.76
+  frameFrac: 0.42
+  startPitch: 5
+  spriteStage: {x: 1000, y: 1000, z: 0}
+  stageDistance: 10
+  spriteMargin: 1.15
+  orbitSpeed: 0.4
+  pitchMin: -35
+  pitchMax: 55
+  panSpeed: 0.002
+  panLimit: 0.45
+  zoomStep: 0.1
+  zoomMin: 0.5
+  zoomMax: 2.5
+  clickPixels: 6
+  doubleClickSec: 0.3
+  hint: "S\xFCr\xFCkle: d\xF6nd\xFCr   Sa\u011F tu\u015F: yukar\u0131/a\u015Fa\u011F\u0131  
+    Tekerlek: yak\u0131nla\u015F   T\u0131kla: ok\u015Fa"
+  hintHeight: 34
 --- !u!1 &1353785516
 GameObject:
   m_ObjectHideFlags: 0
@@ -2766,202 +3350,30 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5943383065443530863, guid: cdb6000e06fad1248b53076aa82be36c, type: 3}
+      propertyPath: _model
+      value: Qwen3.5-2B-Q4_K_M.gguf
+      objectReference: {fileID: 0}
+    - target: {fileID: 5943383065443530863, guid: cdb6000e06fad1248b53076aa82be36c, type: 3}
+      propertyPath: _contextSize
+      value: 2048
+      objectReference: {fileID: 0}
+    - target: {fileID: 5943383065443530863, guid: cdb6000e06fad1248b53076aa82be36c, type: 3}
       propertyPath: _numGPULayers
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5943383065443530863, guid: cdb6000e06fad1248b53076aa82be36c, type: 3}
+      propertyPath: _embeddingLength
+      value: 2048
+      objectReference: {fileID: 0}
+    - target: {fileID: 5943383065443530863, guid: cdb6000e06fad1248b53076aa82be36c, type: 3}
+      propertyPath: maxContextLength
+      value: 262144
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: cdb6000e06fad1248b53076aa82be36c, type: 3}
---- !u!1 &1300000001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1300000002}
-  - component: {fileID: 1300000003}
-  - component: {fileID: 1300000004}
-  - component: {fileID: 1300000005}
-  - component: {fileID: 1300000006}
-  - component: {fileID: 1300000007}
-  - component: {fileID: 1300000008}
-  - component: {fileID: 1300000009}
-  - component: {fileID: 1300000010}
-  - component: {fileID: 1300000012}
-  - component: {fileID: 1300000013}
-  - component: {fileID: 1300000014}
-  m_Layer: 0
-  m_Name: DuckSystems
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1300000002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1300000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 764c7fce68eb477088deb2a493a6e833, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  sourceFont: {fileID: 12800000, guid: 92adebd2ded04b448be08711fb76f93b, type: 3}
-  fallbackFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
---- !u!114 &1300000004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6caa06b49577440dbff4c0b7d26c67b0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000005
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3e937aa12ee646afbdb9b93fabb95395, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000006
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c9c3d480aea14af0805a38de2b47a7ee, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000007
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1c240b1836fa4ad9af5c4dddb9dc3edf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000008
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: afe55aff318346e8811e8a0054227c83, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000009
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 00385cf9ae074bf69591d6226767bedd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000010
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c53c9206189c4860abe0c128e4bcceca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000011
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 212489481}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f0211b61027c4024953e06020efc7d75, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000012
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8bf2c04ffa6e44f9b565eb6b71e43774, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000013
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 62904aa150804416b3712a9c48031b5b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1300000014
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1300000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dc9ebd1ae7484f9d9f0eece0b9716d45, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

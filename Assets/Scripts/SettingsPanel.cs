@@ -30,7 +30,7 @@ public class SettingsPanel : MonoBehaviour
 
     [Header("Text")]
     [SerializeField] private string[] tabNames = { "Model", "Kişilik", "Ses", "Genel", "Sistem", "Tanılama" };
-    [SerializeField] private string[] engineNames = { "Kapalı", "Windows (SAPI)", "Piper (model dosyası)" };
+    [SerializeField] private string[] engineNames = { "Kapalı", "Windows (SAPI)", "Piper (model dosyası)", "Yerel sunucu (HTTP)", "Komut (CLI)" };
     [SerializeField] private string[] contextNames = { "Otomatik", "1024", "2048", "4096", "8192" };
     [SerializeField] private int[] contextValues = { 0, 1024, 2048, 4096, 8192 };
     [SerializeField] private string personaTestQuery = "Kendini kısaca tanıt.";
@@ -98,6 +98,13 @@ public class SettingsPanel : MonoBehaviour
         window.sizeDelta = new Vector2(Mathf.Min(windowSize.x, ui.CanvasSize.x - screenMargin * 2f), Mathf.Min(windowSize.y, ui.CanvasSize.y - screenMargin * 2f));
         window.gameObject.SetActive(true);
         ShowTab(tab);
+    }
+
+    // ayarları belirli sekmede açar (sohbet komutları kullanır)
+    public void OpenTab(int i)
+    {
+        tab = Mathf.Clamp(i, 0, tabNames.Length - 1);
+        Open();
     }
 
     public void Close()
@@ -316,6 +323,8 @@ public class SettingsPanel : MonoBehaviour
         });
         if (d.voiceEngine == (int)DuckVoice.VoiceEngine.Sapi) BuildSapiList(ui, d);
         if (d.voiceEngine == (int)DuckVoice.VoiceEngine.Piper) BuildPiperList(ui, d);
+        if (d.voiceEngine == (int)DuckVoice.VoiceEngine.Http) BuildHttpFields(ui, d);
+        if (d.voiceEngine == (int)DuckVoice.VoiceEngine.Command) BuildCommandFields(ui, d);
         SliderRow(ui, "Hız", -10f, 10f, d.voiceRate, true, v => v.ToString("0"), v => d.voiceRate = (int)v);
         SliderRow(ui, "Ses seviyesi", 0f, 100f, d.voiceVolume, true, v => v.ToString("0") + "%", v => d.voiceVolume = (int)v);
         ToggleRow(ui, "Balon cümlelerini seslendir", d.speakBubbleFlag, v => d.speakBubbleFlag = v);
@@ -361,6 +370,37 @@ public class SettingsPanel : MonoBehaviour
         }
     }
 
+    // tek satırlık metin alanı satırı, alan bırakılınca kaydedilir
+    private void TextRow(DuckUI ui, string label, string value, System.Action<string> set)
+    {
+        TMP_InputField inp = ui.MakeInput(ui.Row(content, label, rowHeight), "", null);
+        DuckUI.Fit(inp.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f);
+        inp.text = value ?? "";
+        inp.onEndEdit.AddListener(v =>
+        {
+            set(v.Trim());
+            settings.Apply();
+        });
+    }
+
+    // OpenAI uyumlu konuşma sunucusu (yerel ya da bulut); metin bu adrese gönderilir
+    private void BuildHttpFields(DuckUI ui, DuckSettings.Data d)
+    {
+        Note(ui, "Metin aşağıdaki adrese gönderilir. Yerel bir sunucu (127.0.0.1) önerilir; bulut adresi yazarsan cümleler internete çıkar.", ui.Dim);
+        TextRow(ui, "Adres", d.voiceUrl, v => d.voiceUrl = v);
+        TextRow(ui, "Model", d.voiceModel, v => d.voiceModel = v);
+        TextRow(ui, "Ses adı", d.voiceName, v => d.voiceName = v);
+        TextRow(ui, "API anahtarı (varsa)", d.voiceKey, v => d.voiceKey = v);
+    }
+
+    // komut şablonu: {text} metin dosyası, {out} wav çıktısı, {voice} ses adı
+    private void BuildCommandFields(DuckUI ui, DuckSettings.Data d)
+    {
+        Note(ui, "Komut şablonu: {line} metnin kendisi, {text} metin dosyası, {out} üretilecek wav, {voice} ses adı yerine geçer. Örn: pocket-tts-turkish generate --text {line} --voice {voice} -o {out}", ui.Dim);
+        TextRow(ui, "Komut", d.voiceCmd, v => d.voiceCmd = v);
+        TextRow(ui, "Ses adı", d.voiceName, v => d.voiceName = v);
+    }
+
     private void PickVoice(DuckSettings.Data d, string id)
     {
         d.voiceName = id;
@@ -377,6 +417,29 @@ public class SettingsPanel : MonoBehaviour
         List<string> poses = av.PoseNames;
         if (poses.Count > 1) ChoiceRow(ui, "Duruş (pose)", poses.ToArray(), Mathf.Max(poses.IndexOf(d.poseName), 0), i => d.poseName = poses[i]);
         ToggleRow(ui, "Başı fareye çevir", d.lookFlag, v => d.lookFlag = v);
+        ToggleRow(ui, "Yüz sinyallerini gönder", d.faceFlag, v => d.faceFlag = v);
+        DuckFace fc = DuckFace.Instance;
+        if (fc == null) return;
+        Note(ui, "Yüz modülü: " + fc.Summary(), ui.Dim);
+        ButtonRow(ui, ("Mutlu", () => fc.React(DuckEmotion.Happy, 3f)), ("Üzgün", () => fc.React(DuckEmotion.Sad, 3f)), ("Kızgın", () => fc.React(DuckEmotion.Angry, 3f)), ("Şaşkın", () => fc.React(DuckEmotion.Surprised, 3f)));
+    }
+
+    /// <summary>
+    /// bilgi tabanı: kayıt sayısı, kullanım ve doğrudan cevap anahtarları, klasörü açma ve yenileme
+    /// </summary>
+    private void BuildKnowledgeSection(DuckUI ui, DuckSettings.Data d)
+    {
+        DuckKnowledge k = DuckKnowledge.Instance;
+        ToggleRow(ui, "Sohbetten komut ver (müzik, dans...)", d.commandsFlag, v => d.commandsFlag = v);
+        ToggleRow(ui, "Bilgi paketini kullan", d.knowledgeFlag, v => d.knowledgeFlag = v);
+        ToggleRow(ui, "Kesin eşleşmede doğrudan cevap ver", d.knowledgeDirectFlag, v => d.knowledgeDirectFlag = v);
+        if (k == null) return;
+        Note(ui, "Bilgi kaydı: " + k.BuiltinCount + " yerleşik, " + k.UserCount + " klasörden (" + System.IO.Path.Combine(DuckModels.Dir(), "Bilgi") + ")", ui.Dim);
+        ButtonRow(ui, ("Bilgi klasörünü aç", () => OpenFolder(DuckModels.Dir("Bilgi"))), ("Yenile", () =>
+        {
+            k.Refresh();
+            ShowTab(3);
+        }));
     }
 
     // ruh hali, uyku ve otomatik duruş
@@ -432,6 +495,7 @@ public class SettingsPanel : MonoBehaviour
         DuckAvatar av = duck != null ? duck.Avatar : null;
         if (av != null && av.HasModel) BuildLookSection(ui, d, av);
         BuildMoodSection(ui, d);
+        BuildKnowledgeSection(ui, d);
         ToggleRow(ui, "Müzik çalarken dans et", d.danceFlag, v => d.danceFlag = v);
         SliderRow(ui, "Elle dans hızı (bpm)", 60f, 180f, d.manualBpm, true, v => v.ToString("0"), v => d.manualBpm = v);
         ToggleRow(ui, "Sohbette portre göster", d.portraitFlag, v => d.portraitFlag = v);

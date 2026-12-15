@@ -1,0 +1,292 @@
+# Çalıştır penceresi
+anahtar: çalıştır, çalıştır nasıl açılır, çalıştır penceresi, run, win r, windows r, komut çalıştır, program çalıştır
+cevap: Windows tuşu + R tuşlarına birlikte bas, Çalıştır penceresi açılır. Oraya program adını (örn. notepad, calc, cmd) yazıp Enter'a basabilirsin.
+
+# Görev Yöneticisi
+anahtar: görev yöneticisi, task manager, ctrl shift esc, görev yöneticisini aç, program donuyor, uygulama kapat
+cevap: Ctrl + Shift + Esc tuşlarına birlikte bas, Görev Yöneticisi doğrudan açılır. Ctrl + Alt + Del ekranından ya da Windows + X menüsünden de açabilirsin.
+
+# Ekran görüntüsü alma
+anahtar: ekran görüntüsü, screenshot, ekran alıntısı, ekranı kaydet, ekran fotoğrafı, prtscn, print screen, kırpma aracı
+cevap: Windows + Shift + S ile ekranın istediğin bölümünü seçip kopyalayabilirsin. Tüm ekran için PrtScn, otomatik kaydetmek için Windows + PrtScn tuşlarını kullan (Resimler > Ekran Görüntüleri klasörüne kaydolur).
+
+# Kopyala, kes, yapıştır
+anahtar: kopyala, yapıştır, kes, copy, paste, cut, ctrl c, ctrl v, ctrl x
+cevap: Kopyalamak için Ctrl + C, kesmek için Ctrl + X, yapıştırmak için Ctrl + V tuşlarını kullan.
+
+# Geri al ve yinele
+anahtar: geri al, yinele, undo, redo, ctrl z, ctrl y, yaptığımı geri al
+cevap: Son işlemi geri almak için Ctrl + Z, geri alınanı yeniden yapmak için Ctrl + Y tuşlarına bas.
+
+# Tümünü seç
+anahtar: tümünü seç, hepsini seç, select all, ctrl a
+cevap: Ctrl + A tuşlarına basarak o penceredeki her şeyi seçebilirsin.
+
+# Pencereler arasında geçiş
+anahtar: pencere değiştir, uygulama değiştir, alt tab, açık pencereler, program değiştir, görev görünümü, win tab
+cevap: Alt + Tab ile açık pencereler arasında hızlıca geçersin. Windows + Tab hepsini büyük bir görünümde gösterir.
+
+# Masaüstünü göster
+anahtar: masaüstünü göster, masaüstüne dön, tüm pencereleri küçült, win d, masaüstü
+cevap: Windows + D tuşlarına bas, tüm pencereler küçülür ve masaüstü görünür. Tekrar basınca pencereler geri gelir.
+
+# Bilgisayarı kilitle
+anahtar: bilgisayarı kilitle, ekranı kilitle, kilitle, win l, oturumu kilitle
+cevap: Windows + L tuşlarına bas, bilgisayar hemen kilitlenir ve şifre ekranı gelir.
+
+# Dosya Gezgini
+anahtar: dosya gezgini, explorer, klasör aç, dosyalarım, win e, bilgisayarım, bu bilgisayar
+cevap: Windows + E tuşlarına bas, Dosya Gezgini açılır.
+
+# Ayarlar
+anahtar: ayarlar, windows ayarları, settings, win i, ayarları aç
+cevap: Windows + I tuşlarına bas, Ayarlar uygulaması açılır.
+
+# Windows arama
+anahtar: arama, ara, windows arama, program ara, dosya ara, win s, başlat menüsünde ara, bul
+cevap: Windows + S tuşlarına bas ya da Başlat'a basıp doğrudan yazmaya başla; program, dosya ve ayar arar.
+
+# Hızlı bağlantı menüsü
+anahtar: hızlı bağlantı, win x, güç kullanıcı menüsü, başlat sağ tık
+cevap: Windows + X tuşlarına bas (ya da Başlat düğmesine sağ tıkla). Görev Yöneticisi, Aygıt Yöneticisi, Terminal gibi araçlara buradan ulaşırsın.
+
+# Emoji paneli
+anahtar: emoji, emoji paneli, emoji nasıl yazılır, kaomoji, sembol, win nokta
+cevap: Windows + nokta (.) tuşlarına bas, emoji paneli açılır.
+
+# Pano geçmişi
+anahtar: pano geçmişi, pano, clipboard, çoklu kopyalama, win v, kopyaladıklarım
+cevap: Windows + V tuşlarına bas. İlk kullanımda pano geçmişini açman istenir, sonra kopyaladığın son öğeleri listeler.
+
+# Pencereyi ekranın yarısına yasla
+anahtar: pencereyi böl, ekranı böl, yan yana pencere, pencere yasla, snap, ekranı ikiye böl, win ok
+cevap: Pencere seçiliyken Windows + Sol ok ya da Sağ ok tuşlarına bas, pencere ekranın yarısına oturur. Windows + Yukarı ok ekranı kaplar, Aşağı ok küçültür.
+
+# Sanal masaüstü
+anahtar: sanal masaüstü, yeni masaüstü, masaüstleri, ikinci masaüstü, virtual desktop
+cevap: Windows + Ctrl + D yeni sanal masaüstü açar. Windows + Ctrl + Sol ya da Sağ ok masaüstleri arasında geçirir, Windows + Ctrl + F4 o masaüstünü kapatır.
+
+# Pencereyi veya sekmeyi kapat
+anahtar: pencereyi kapat, sekmeyi kapat, alt f4, ctrl w, uygulamayı kapat, kapat
+cevap: Pencereyi kapatmak için Alt + F4, tarayıcıda sekmeyi kapatmak için Ctrl + W tuşlarını kullan.
+
+# Kapatılan sekmeyi geri aç
+anahtar: kapattığım sekmeyi aç, sekmeyi geri aç, kapanan sekme, ctrl shift t, yanlışlıkla kapattım
+cevap: Tarayıcıda Ctrl + Shift + T tuşlarına bas, en son kapattığın sekme geri açılır.
+
+# Tarayıcıda yeni sekme ve adres çubuğu
+anahtar: yeni sekme, adres çubuğu, ctrl t, ctrl l, sekme aç, tarayıcı kısayolları
+cevap: Yeni sekme için Ctrl + T, adres çubuğuna gitmek için Ctrl + L tuşlarını kullan.
+
+# Sayfayı yenile
+anahtar: sayfayı yenile, yenile, refresh, f5, sayfa donuyor, sert yenile
+cevap: F5 ya da Ctrl + R sayfayı yeniler. Önbelleği atlayarak yenilemek için Ctrl + F5 (ya da Ctrl + Shift + R) kullan.
+
+# Gizli pencere
+anahtar: gizli pencere, gizli sekme, inprivate, incognito, gizli gezinti, ctrl shift n
+cevap: Chrome ve Edge'de Ctrl + Shift + N ile gizli pencere açılır. Firefox'ta Ctrl + Shift + P kullanılır.
+
+# Sayfada bul
+anahtar: sayfada ara, kelime bul, bul, ctrl f, metinde ara, belgede ara
+cevap: Ctrl + F tuşlarına bas, açılan kutuya aradığın kelimeyi yaz.
+
+# Kaydet ve yazdır
+anahtar: kaydet, yazdır, ctrl s, ctrl p, belgeyi kaydet, çıktı al
+cevap: Kaydetmek için Ctrl + S, yazdırmak için Ctrl + P tuşlarını kullan.
+
+# Yeniden adlandırma
+anahtar: yeniden adlandır, dosya adını değiştir, ismini değiştir, f2, rename
+cevap: Dosyayı seçip F2 tuşuna bas, yeni adı yazıp Enter'a bas.
+
+# Dosyayı kalıcı sil
+anahtar: kalıcı sil, geri dönüşüm kutusuna atmadan sil, shift delete, tamamen sil
+cevap: Dosyayı seçip Shift + Delete tuşlarına bas. Dosya geri dönüşüm kutusuna gitmeden silinir, dikkatli ol.
+
+# Geri dönüşüm kutusundan geri yükleme
+anahtar: sildiğim dosya, geri yükle, geri dönüşüm kutusu, silinen dosyayı kurtar, yanlışlıkla sildim
+cevap: Masaüstündeki Geri Dönüşüm Kutusu'nu aç, dosyaya sağ tıkla ve Geri Yükle'yi seç. Dosya eski yerine döner.
+
+# Komut İstemi
+anahtar: komut istemi, cmd, terminal, powershell, komut satırı, konsol
+cevap: Windows + R tuşlarına bas, cmd yazıp Enter'a bas. Windows + X menüsünden Terminal ya da PowerShell de açabilirsin.
+
+# Denetim Masası
+anahtar: denetim masası, control panel, control
+cevap: Windows + R tuşlarına bas, control yazıp Enter'a bas, Denetim Masası açılır.
+
+# Aygıt Yöneticisi
+anahtar: aygıt yöneticisi, device manager, sürücüler, donanım listesi, devmgmt
+cevap: Windows + X menüsünden Aygıt Yöneticisi'ni seç, ya da Windows + R ile devmgmt.msc yaz.
+
+# Sürücü güncelleme
+anahtar: sürücü güncelle, driver, sürücü yükle, sürücü sorunu, donanım sürücüsü
+cevap: Aygıt Yöneticisi'ni aç, cihaza sağ tıkla ve Sürücüyü güncelleştir'i seç. Ayarlar > Windows Update bölümünden de isteğe bağlı güncellemelere bakabilirsin.
+
+# Sistem bilgisi ve Windows sürümü
+anahtar: windows sürümü, sürüm, winver, sistem bilgisi, msinfo32, hangi windows, bilgisayar özellikleri, bilgisayar bilgileri
+cevap: Windows + R tuşlarına bas, winver yazarak Windows sürümünü görürsün. Daha ayrıntılı bilgi için msinfo32 yaz ya da Ayarlar > Sistem > Hakkında bölümüne bak.
+
+# RAM ve işlemci bilgisi
+anahtar: ram, bellek, işlemci, cpu, kaç gb ram, ram miktarı, bilgisayarın ramı, donanım
+cevap: Ayarlar > Sistem > Hakkında bölümünde işlemci ve RAM yazar. Görev Yöneticisi > Performans sekmesinde canlı kullanımı görürsün.
+
+# Disk Yönetimi
+anahtar: disk yönetimi, bölüm oluştur, disk bölme, diskmgmt, sürücü harfi, yeni disk
+cevap: Windows + R tuşlarına bas, diskmgmt.msc yazıp Enter'a bas, Disk Yönetimi açılır.
+
+# Kayıt Defteri
+anahtar: kayıt defteri, regedit, registry
+cevap: Windows + R tuşlarına bas, regedit yazıp Enter'a bas. Kayıt defterinde yanlış değişiklik sisteme zarar verebilir, önce yedek al.
+
+# Hızlı ayarlar
+anahtar: hızlı ayarlar, ses, parlaklık, wifi, bluetooth, eylem merkezi, win a, uçak modu
+cevap: Windows + A tuşlarına bas. Ses, parlaklık, Wi-Fi, Bluetooth ve uçak modu gibi hızlı ayarlar açılır.
+
+# Bildirimler
+anahtar: bildirimler, bildirim merkezi, win n, takvim bildirim
+cevap: Windows 11'de Windows + N tuşlarıyla bildirim merkezi ve takvim açılır.
+
+# Ekran klavyesi
+anahtar: ekran klavyesi, sanal klavye, on screen keyboard, win ctrl o
+cevap: Windows + Ctrl + O tuşlarına bas, ekran klavyesi açılır.
+
+# Büyüteç
+anahtar: büyüteç, ekranı büyüt, yakınlaştır, magnifier, win artı
+cevap: Windows + artı (+) tuşlarına bas, Büyüteç açılır. Windows + Esc ile kapatırsın.
+
+# Xbox Game Bar ve ekran kaydı
+anahtar: ekran kaydı, ekranı kaydet, video kaydet, game bar, xbox game bar, win g, ekran kaydedici
+cevap: Windows + G tuşlarına bas, Xbox Game Bar açılır. Kaydı başlatıp durdurmak için Windows + Alt + R tuşlarını kullan.
+
+# İkinci ekran ve yansıtma
+anahtar: ikinci ekran, projeksiyon, yansıt, monitör, ekranı genişlet, win p, tv'ye yansıt, ekranı çoğalt
+cevap: Windows + P tuşlarına bas, seçenekler çıkar: yalnızca bilgisayar ekranı, çoğalt, genişlet ya da yalnızca ikinci ekran.
+
+# Bilgisayarı kapat veya yeniden başlat
+anahtar: bilgisayarı kapat, yeniden başlat, restart, kapat, shutdown, uyku, oturumu kapat, kapatma
+cevap: Başlat > Güç düğmesinden Kapat, Yeniden başlat ya da Uyku'yu seçebilirsin. Klavyeyle: Windows + X, sonra U, sonra U (kapat) ya da R (yeniden başlat).
+
+# Wi-Fi'ye bağlanma
+anahtar: wifi bağlan, wifi, kablosuz ağ, internete bağlan, ağa bağlan, wi-fi
+cevap: Görev çubuğunun sağındaki ağ simgesine tıkla, ağını seç ve Bağlan'a bas, şifreyi gir. Windows + A ile hızlı ayarlardan da yapabilirsin.
+
+# Uçak modu
+anahtar: uçak modu, airplane mode, kablosuz kapat
+cevap: Windows + A ile hızlı ayarları açıp Uçak modu düğmesine bas. Ayarlar > Ağ ve internet bölümünde de bulunur.
+
+# Bluetooth cihaz ekleme
+anahtar: bluetooth, bluetooth cihaz ekle, kulaklık bağla, bluetooth eşleştir, kablosuz kulaklık, cihaz ekle
+cevap: Ayarlar > Bluetooth ve cihazlar > Cihaz ekle yolunu izle, cihazı eşleştirme moduna alıp listeden seç.
+
+# Yazıcı ekleme
+anahtar: yazıcı ekle, yazıcı kur, printer, yazıcı bağla, tarayıcı ekle
+cevap: Windows 11'de Ayarlar > Bluetooth ve cihazlar > Yazıcılar ve tarayıcılar > Cihaz ekle yolunu izle. Windows 10'da Ayarlar > Aygıtlar > Yazıcılar ve tarayıcılar bölümünden eklersin.
+
+# Ses çıkışını değiştirme
+anahtar: ses çıkışı, hoparlör, kulaklık seç, ses cihazı, ses kaynağı değiştir
+cevap: Görev çubuğunda hoparlör simgesine tıkla ve ses çıkış cihazını seç. Ayarlar > Sistem > Ses bölümünden de değiştirebilirsin.
+
+# Mikrofon izni
+anahtar: mikrofon, mikrofon izni, mikrofon çalışmıyor, mikrofon açma, kamera izni
+cevap: Ayarlar > Gizlilik ve güvenlik > Mikrofon bölümünde uygulamaların mikrofona erişim iznini açabilirsin. Ses ayarlarından doğru giriş cihazının seçili olduğunu da kontrol et.
+
+# Uygulama kaldırma
+anahtar: uygulama kaldır, program kaldır, uninstall, yazılım sil, programı sil
+cevap: Windows 11'de Ayarlar > Uygulamalar > Yüklü uygulamalar, Windows 10'da Ayarlar > Uygulamalar > Uygulamalar ve özellikler bölümünden uygulamayı seçip Kaldır'a bas.
+
+# Windows güncelleme
+anahtar: windows güncelleme, güncelle, windows update, güncellemeleri kontrol et
+cevap: Ayarlar > Windows Update bölümünü aç ve Güncellemeleri denetle'ye bas.
+
+# Karanlık mod
+anahtar: karanlık mod, koyu tema, dark mode, gece modu, tema
+cevap: Ayarlar > Kişiselleştirme > Renkler bölümünde Modunuzu seçin'den Koyu'yu seç.
+
+# Duvar kağıdı değiştirme
+anahtar: duvar kağıdı, arka plan, masaüstü resmi, wallpaper, arka plan değiştir
+cevap: Masaüstüne sağ tıkla, Kişiselleştir > Arka plan bölümünden istediğin resmi seç.
+
+# Ekran çözünürlüğü ve ölçek
+anahtar: ekran çözünürlüğü, çözünürlük, yazılar küçük, ölçeklendirme, ekran ayarları, görüntü ayarı
+cevap: Masaüstüne sağ tıkla ve Ekran ayarları'nı seç. Çözünürlüğü ve yazı ölçeğini oradan değiştirebilirsin.
+
+# Ekran parlaklığı
+anahtar: parlaklık, ekran parlaklığı, ekran çok parlak, ekran karanlık, brightness
+cevap: Windows + A ile hızlı ayarları aç ve parlaklık kaydırıcısını ayarla. Ayarlar > Sistem > Ekran bölümünde de bulunur.
+
+# Görev çubuğunu otomatik gizle
+anahtar: görev çubuğunu gizle, görev çubuğu otomatik gizle, taskbar gizle, görev çubuğu ayarları
+cevap: Görev çubuğuna sağ tıkla, Görev çubuğu ayarları'nı aç ve Görev çubuğunu otomatik gizle seçeneğini aç.
+
+# Başlangıçta açılan programlar
+anahtar: başlangıç programları, açılışta açılan, başlangıç uygulamaları, startup, bilgisayar açılışı yavaş, otomatik başlayan
+cevap: Görev Yöneticisi'ni aç (Ctrl + Shift + Esc), Başlangıç sekmesinden gereksiz uygulamalara sağ tıklayıp Devre dışı bırak'ı seç. Ayarlar > Uygulamalar > Başlangıç bölümünden de yapılır.
+
+# Dosya uzantılarını gösterme
+anahtar: dosya uzantısı, uzantıları göster, dosya türü, .txt .jpg göster, uzantı
+cevap: Dosya Gezgini'nde Görünüm > Göster bölümünden Dosya adı uzantıları'nı işaretle.
+
+# Gizli dosyaları gösterme
+anahtar: gizli dosyalar, gizli klasör, gizli öğeler, gizli dosyaları göster
+cevap: Dosya Gezgini'nde Görünüm > Göster bölümünden Gizli öğeler'i işaretle.
+
+# Bilgisayar yavaş çalışıyor
+anahtar: bilgisayar yavaş, bilgisayar donuyor, bilgisayar kasıyor, performans, bilgisayar hızlandır, laptop yavaş, takılıyor
+cevap: Görev Yöneticisi'nde (Ctrl + Shift + Esc) hangi uygulama çok kaynak kullanıyor bak ve gereksizleri kapat. Başlangıç programlarını azalt, diskinde yer aç ve bilgisayarı yeniden başlat; çoğu zaman düzelir.
+detay: Disk doluysa Ayarlar > Sistem > Depolama bölümünden geçici dosyaları temizleyebilirsin. Güncellemeleri kontrol etmek ve virüs taraması yapmak da yardımcı olur.
+
+# Donan programı kapatma
+anahtar: program donmuş, uygulama yanıt vermiyor, donan program, takılan program kapat, görevi sonlandır, yanıt vermiyor
+cevap: Ctrl + Shift + Esc ile Görev Yöneticisi'ni aç, donan uygulamaya sağ tıkla ve Görevi sonlandır'ı seç.
+
+# Disk temizleme ve depolama
+anahtar: disk temizleme, depolama, yer aç, disk dolu, gereksiz dosya sil, c sürücüsü dolu, geçici dosyalar
+cevap: Ayarlar > Sistem > Depolama bölümünde Geçici dosyalar'ı seçip temizleyebilirsin. Büyük ve gereksiz dosyalar için Dosya Gezgini'nde Bu bilgisayar'ı da kontrol et.
+
+# IP adresini öğrenme
+anahtar: ip adresi, ip öğren, ipconfig, ağ adresi, yerel ip
+cevap: Windows + R tuşlarına bas, cmd yazıp Enter'a bas, açılan pencereye ipconfig yaz. IPv4 Adresi satırı IP adresindir.
+
+# Parolayı değiştirme
+anahtar: parola değiştir, şifre değiştir, windows şifresi, şifremi değiştir, parola
+cevap: Ctrl + Alt + Del ekranından Parola değiştir'i seç. Ayarlar > Hesaplar > Oturum açma seçenekleri bölümünden de yapabilirsin.
+
+# Klavye dili değiştirme
+anahtar: klavye dili, dil değiştir, türkçe klavye, ingilizce klavye, klavye düzeni, dil değiştirme, alt shift
+cevap: Windows + Boşluk ya da Alt + Shift tuşlarıyla klavye dilleri arasında geçersin. Dil eklemek için Ayarlar > Saat ve dil > Dil ve bölge bölümüne bak.
+
+# Hesap makinesi, Not Defteri ve Paint
+anahtar: hesap makinesi, not defteri, paint, calc, notepad, mspaint, kırpma aracını aç
+cevap: Windows + R tuşlarına bas ve calc (hesap makinesi), notepad (Not Defteri) ya da mspaint (Paint) yazıp Enter'a bas.
+
+# Dosyayı sıkıştırma
+anahtar: zip, sıkıştır, dosyayı sıkıştır, rar, arşiv, zip yap, klasörü sıkıştır
+cevap: Dosya ya da klasöre sağ tıkla ve ZIP dosyasına sıkıştır'ı seç (Windows 10'da Gönder > Sıkıştırılmış klasör).
+
+# USB'yi güvenle çıkarma
+anahtar: usb çıkar, usb güvenli kaldır, flash bellek çıkar, donanımı güvenle kaldır, harici disk çıkar
+cevap: Görev çubuğunun sağındaki Donanımı güvenle kaldır simgesine tıkla ve cihazı seç. Dosya Gezgini'nde cihaza sağ tıklayıp Çıkar'ı da seçebilirsin.
+
+# Masaüstüne kısayol oluşturma
+anahtar: kısayol oluştur, masaüstüne kısayol, kısayol ekle, shortcut
+cevap: Dosya ya da programa sağ tıkla, Gönder > Masaüstü (kısayol oluştur)'u seç. Windows 11'de önce Daha fazla seçenek göster'e bas.
+
+# Bilgisayarı sıfırlama
+anahtar: bilgisayarı sıfırla, fabrika ayarları, windows sıfırla, reset, formatla, yeniden kur
+cevap: Ayarlar > Sistem > Kurtarma bölümünde Bu bilgisayarı sıfırla'yı seç. Önce önemli dosyalarını yedeklemeyi unutma.
+
+# Windows tuşu
+anahtar: windows tuşu, win tuşu, başlat tuşu, windows logosu, win key
+cevap: Klavyede Windows logosu olan tuştur, genelde Ctrl ile Alt arasındadır. Başlat menüsünü açar ve birçok kısayolun başlangıcıdır.
+
+# Metin biçimlendirme
+anahtar: kalın yaz, italik, altını çiz, kalın, ctrl b, ctrl i, ctrl u, metin biçimi
+cevap: Kalın için Ctrl + B, italik için Ctrl + I, altı çizili için Ctrl + U tuşlarını kullan (Word gibi çoğu metin düzenleyicide geçerli).
+
+# Tarayıcıda yakınlaştırma
+anahtar: sayfayı büyüt, sayfayı küçült, yakınlaştır, uzaklaştır, zoom, ctrl artı, yazı büyüt
+cevap: Ctrl + artı (+) sayfayı büyütür, Ctrl + eksi (-) küçültür, Ctrl + 0 normal boyuta döndürür.
+
+# Yer imi ve geçmiş
+anahtar: yer imi, favori ekle, tarayıcı geçmişi, indirilenler, ctrl d, ctrl h, ctrl j
+cevap: Sayfayı yer imlerine eklemek için Ctrl + D, geçmişi açmak için Ctrl + H, indirilenleri açmak için Ctrl + J tuşlarına bas (Chrome ve Edge).

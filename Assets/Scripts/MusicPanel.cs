@@ -64,6 +64,12 @@ public class MusicPanel : MonoBehaviour
         if (music != null) music.Changed -= OnChanged;
     }
 
+    // açık değilse açar (komutlar için)
+    public void Show()
+    {
+        if (!isOpen) Toggle();
+    }
+
     public void Toggle()
     {
         if (root == null) return;

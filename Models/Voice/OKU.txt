@@ -1,2 +1,16 @@
-SAPI: dosya gerekmez, Windows seslerini kullanir.
-Piper: piper klasorunu (piper.exe, espeak-ng-data ...) buraya "piper" adiyla koy; ses modelini (.onnx) ve yanindaki .onnx.json dosyasini bu klasore birak.
+SES MOTORLARI (Ayarlar > Ses)
+
+1) Windows (SAPI): dosya gerekmez, Windows'un kurulu seslerini kullanir. Turkce ses
+   Windows ayarlarindan (Zaman ve dil > Konusma) eklenebilir. Kalitesi sinirlidir.
+
+2) Piper (model dosyasi): piper klasorunu (piper.exe, espeak-ng-data ...) buraya "piper"
+   adiyla koy. Ses modelini (.onnx) ve yanindaki .onnx.json dosyasini bu klasore birak.
+   Turkce Piper sesleri: tr_TR-dfki-medium, tr_TR-fahrettin-medium, tr_TR-fettah-medium
+   (Hugging Face: rhasspy/piper-voices, tr/tr_TR klasoru).
+
+3) Yerel sunucu (HTTP): OpenAI uyumlu bir konusma sunucusunun adresi (genelde
+   http://127.0.0.1:PORT/v1/audio/speech). Daha dogal Turkce sesler (Chatterbox Multilingual,
+   XTTS-v2 gibi) bu yolla kullanilabilir; sunucuyu sen calistirirsin.
+
+4) Komut (CLI): bir komut sablonu ({line} metnin kendisi, {text} metin dosyasi, {out} wav, {voice} ses adi).
+   Ornek: pocket-tts-turkish generate --text {line} --voice {voice} -o {out}

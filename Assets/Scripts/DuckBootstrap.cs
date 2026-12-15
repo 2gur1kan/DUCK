@@ -17,6 +17,9 @@ public static class DuckBootstrap
     private static readonly Type[] required =
     {
         typeof(DuckDiagnostics),
+        typeof(DuckKnowledge),
+        typeof(DuckFace),
+        typeof(DuckCommands),
         typeof(DuckPerformance),
         typeof(DuckScreen),
         typeof(DuckMood)

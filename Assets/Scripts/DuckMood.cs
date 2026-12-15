@@ -77,10 +77,12 @@ public class DuckMood : MonoBehaviour
     private float greetAt;
     private bool greeted;
     private bool sleeping;
+    private bool forced; // sohbetten "uyu" denince, uyanma komutuna ya da herhangi bir mesaja kadar uyur
     private Mood mood = Mood.Normal;
 
     public Mood Current { get => mood; }
     public bool Sleeping { get => sleeping; }
+    public bool Forced { get => forced; }
     public float Hunger { get => d != null ? d.hunger : 0f; }
     public float Affection { get => d != null ? d.affection : 0f; }
     public float Energy { get => d != null ? d.energy : 0f; }
@@ -116,6 +118,7 @@ public class DuckMood : MonoBehaviour
         if (d == null || duck == null) return;
         if (!d.moodFlag)
         {
+            forced = false;
             if (sleeping) WakeUp(false);
             return;
         }
@@ -165,6 +168,31 @@ public class DuckMood : MonoBehaviour
         else if (anim == DuckAnim.Pet) d.affection = Mathf.Clamp01(d.affection + petAmount);
         else d.affection = Mathf.Clamp01(d.affection + smallAmount);
         Evaluate();
+        bool happy = anim == DuckAnim.Eat || anim == DuckAnim.Pet;
+        if (happy && DuckFace.Instance != null) DuckFace.Instance.React(DuckEmotion.Happy);
+    }
+
+    /// <summary>
+    /// sohbetten uyutma: boşta kalma süresine bakmadan uyur, Wake() ile uyanır
+    /// </summary>
+    public void ForceSleep()
+    {
+        if (d == null) return;
+        forced = true;
+        if (!sleeping) FallAsleep();
+    }
+
+    public void Wake()
+    {
+        forced = false;
+        if (sleeping) WakeUp(false);
+    }
+
+    // sohbette gösterilen kısa durum cümlesi
+    public string Status()
+    {
+        string word = mood == Mood.Happy ? "mutlu" : mood == Mood.Sad ? "biraz üzgün" : mood == Mood.Sleepy ? "uykulu" : mood == Mood.Hungry ? "aç" : "iyi";
+        return "Açlık %" + (int)(Hunger * 100f) + ", sevgi %" + (int)(Affection * 100f) + ", enerji %" + (int)(Energy * 100f) + ". Şu an kendimi " + word + " hissediyorum.";
     }
 
     // sohbet etmek küçük bir ilgidir
@@ -213,6 +241,11 @@ public class DuckMood : MonoBehaviour
     // uzun süre boş kalınca uyur; müzik, dans ya da sohbet varken uyumaz; hareket edince uyanır
     private void UpdateSleep(float idle)
     {
+        if (forced)
+        {
+            if (duck.Dragging) Wake(); // duck'a dokununca uyanır
+            return;
+        }
         bool busy = duck.Dancing || (DuckMusic.Instance != null && DuckMusic.Instance.Playing);
         bool should = d.sleepMinutes > 0f && idle >= d.sleepMinutes * 60f && !busy;
         if (!sleeping && should) FallAsleep();

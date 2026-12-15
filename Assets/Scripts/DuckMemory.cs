@@ -299,22 +299,25 @@ public class DuckMemory : MonoBehaviour
     }
 
     /// <summary>
-    /// "Hakkımda ne biliyorsun?": bildiklerinden birkaçını balonda söyler
+    /// bildiklerinden birkaçını tek metin olarak verir (hiç bilgi yoksa tanışma cümlesi)
     /// </summary>
-    public void Recall()
+    public string Summary()
     {
-        if (duck == null) return;
         List<Fact> likes = Top(true, recallCount);
         List<Fact> dislikes = Top(false, recallCount);
-        if (likes.Count + dislikes.Count == 0)
-        {
-            duck.Say(noMemoryLine);
-            return;
-        }
+        if (likes.Count + dislikes.Count == 0) return noMemoryLine;
         List<string> parts = new List<string>();
         if (likes.Count > 0) parts.Add(string.Format(recallLikeFormat, string.Join(", ", likes.Select(ff => ff.text))));
         if (dislikes.Count > 0) parts.Add(string.Format(recallDislikeFormat, string.Join(", ", dislikes.Select(ff => ff.text))));
-        duck.Say(string.Join(" ", parts));
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>
+    /// "Hakkımda ne biliyorsun?": özeti balonda söyler
+    /// </summary>
+    public void Recall()
+    {
+        if (duck != null) duck.Say(Summary());
     }
 
     ////////////////////// dosya

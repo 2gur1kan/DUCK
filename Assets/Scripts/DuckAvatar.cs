@@ -109,6 +109,9 @@ public class DuckAvatar : MonoBehaviour
 
     public bool Active { get => activeFlag; }
     public bool HasModel { get => modelPrefab != null; }
+
+    // kurulmuş 3D model (yüz sistemi blendshape'leri buradan bağlar), yoksa null
+    public GameObject Model { get => model; }
     public int PortraitLayer { get => portraitLayer; }
     public float ModelHeight { get => targetHeight; }
 

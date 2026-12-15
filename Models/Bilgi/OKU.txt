@@ -1,0 +1,10 @@
+Buraya duck'in bilmesini istedigin bilgileri .md ya da .txt dosyasi olarak birak (alt klasorler de taranir).
+
+Bicim:
+# Baslik
+anahtar: kelime, baska kelime, soru gibi yazilmis ifade
+cevap: Duck'in dogrudan soyleyecegi kisa cevap.
+detay: Istersen daha uzun aciklama.
+
+Basliksiz duz metin dosyalari paragraflara bolunur ve model icin baglam olarak kullanilir.
+Dosyalari degistirdikten sonra Ayarlar > Genel > Bilgi bolumunden Yenile'ye bas.

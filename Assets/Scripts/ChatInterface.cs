@@ -82,6 +82,11 @@ public class ChatInterface : MonoBehaviour
     [SerializeField] private string pokeNote = "Ördeği okşadın.";
     [SerializeField] private string thinkingText = "Düşünüyor...";
     [SerializeField] private string fallbackText = "Anlayamadım vak!";
+    [SerializeField] private string noModelText = "Model yok. Ayarlar > Model bölümünden bir model seç.";
+    [SerializeField] private string failedText = "Model açılamadı. Ayarlar > Model'den başka bir .gguf seç ya da Tanılama'ya bak.";
+    [SerializeField] private float talkCharsPerSec = 14f; // sesi yokken ağız hareketi süresi için okuma hızı
+    [SerializeField] private string loadingText = "Model hâlâ yükleniyor, birazdan tekrar dene.";
+    [SerializeField] private string errorText = "Bir sorun oldu. Ayarlar > Tanılama'ya bak.";
     [SerializeField] private Color userColor = new Color(.6f, .9f, .45f, 1f);
     [SerializeField] private Color botColor = new Color(1f, .8f, 0f, 1f);
 
@@ -93,8 +98,14 @@ public class ChatInterface : MonoBehaviour
     private bool busyFlag;
     private bool needReplayFlag = true;
     private Line pendingLine;
+    private int turnStart;
     private string lastReply = "";
     private DuckSettings settings;
+    private DuckKnowledge knowledge;
+    private DuckCommands commands;
+    private DuckFace face;
+    private bool newChatFlag; // komutla istenen yeni sohbet, tur bitince açılır
+    private string kbContext = ""; // bu mesaj için bilgi tabanından gelen bağlam
     private ChatPortrait portrait;
     private RectTransform mainRect;
     private RectTransform portraitPanel;
@@ -139,6 +150,9 @@ public class ChatInterface : MonoBehaviour
         if (DuckModels.Instance != null) DuckModels.Instance.Changed += OnModelChanged;
         ApplySettings();
         portrait = FindFirstObjectByType<ChatPortrait>();
+        knowledge = DuckKnowledge.Instance;
+        commands = DuckCommands.Instance;
+        face = DuckFace.Instance;
         if (memory != null) memory.Changed += RefreshMemory;
         path = Path.Combine(Application.persistentDataPath, fileName);
         LoadStore();
@@ -471,35 +485,137 @@ public class ChatInterface : MonoBehaviour
         input.text = "";
         input.ActivateInputField();
         busyFlag = true;
+        AddUserTurn(text);
+        string cmd = RunCommand(text, out string cmdName);
+        if (cmd != null)
+        {
+            pendingLine.text = cmd; // komut: eylem yapıldı, model gerekmez
+            AddLine(RoleNote, "Komut: " + cmdName);
+            FinishTurn(true);
+            return;
+        }
+        string direct = DirectAnswer(text, out string source);
+        if (direct != null)
+        {
+            pendingLine.text = direct; // bilgi paketi kesin eşleşti: model gerekmez, internet gerekmez
+            AddLine(RoleNote, source);
+            FinishTurn(true);
+            return;
+        }
+        bool ok = false;
         try
         {
-            await ReplayIfNeeded(); // yeni satırlar eklenmeden önce, yoksa model eksik cevaplı mesajı görür
-            AddLine(RoleUser, text);
-            if (current.title == newTitle) current.title = Shorten(text);
-            store.sessions.Remove(current);
-            store.sessions.Insert(0, current);
-            Learn(text);
-            if (DuckMood.Instance != null) DuckMood.Instance.Chatted();
-            pendingLine = AddLine(RoleBot, thinkingText);
-            lastReply = "";
-            titleLabel.text = current.title;
-            ShowSessions();
-            RefreshHistory();
-            ApplyPrompt();
-            string result = await activeLLMCharacter.Chat(text, HandleReply);
-            pendingLine.text = Clean(string.IsNullOrEmpty(lastReply) ? result : lastReply);
+            string problem = LlmProblem();
+            if (problem != null) Fail(problem);
+            else
+            {
+                await Reply(text);
+                ok = true;
+            }
         }
         catch (Exception e)
         {
             Debug.LogWarning("sohbet hatası: " + e.Message);
-            if (pendingLine != null) pendingLine.text = "";
+            needReplayFlag = true; // model geçmişi yarım kaldı, sonraki mesajda yeniden kurulur
+            Fail(LlmProblem() ?? errorText);
         }
-        if (pendingLine != null && string.IsNullOrEmpty(pendingLine.text)) pendingLine.text = fallbackText;
-        if (pendingLine != null && settings != null && settings.Value.speakChatFlag && DuckVoice.Instance != null) DuckVoice.Instance.Speak(pendingLine.text);
+        FinishTurn(ok);
+    }
+
+    /// <summary>
+    /// kullanıcı satırı ve bekleme satırı hemen eklenir: model hazır olmasa da mesaj görünür, hafıza öğrenmesi çalışır
+    /// </summary>
+    private void AddUserTurn(string text)
+    {
+        turnStart = current.lines.Count; // model geçmişine yalnızca bundan öncesi yüklenir
+        AddLine(RoleUser, text);
+        if (current.title == newTitle) current.title = Shorten(text);
+        store.sessions.Remove(current);
+        store.sessions.Insert(0, current);
+        Learn(text);
+        if (DuckMood.Instance != null) DuckMood.Instance.Chatted();
+        pendingLine = AddLine(RoleBot, thinkingText);
+        if (face != null) face.Thinking(true);
+        lastReply = "";
+        titleLabel.text = current.title;
+        ShowSessions();
+        RefreshHistory();
+    }
+
+    /// <summary>
+    /// yüz: cevap beklerken düşünme biter, geçerli cevabın duygusu yüze yansır, sesi yoksa ağız cevap uzunluğunca oynar
+    /// </summary>
+    private void ShowEmotion(bool ok, Line line)
+    {
+        if (face == null) return;
+        face.Thinking(false);
+        if (!ok) return;
+        face.React(DuckFace.Detect(line.text));
+        face.Talk(line.text.Length / Mathf.Max(talkCharsPerSec, Mathf.Epsilon));
+    }
+
+    // sohbet komutları açıksa cümleyi komut olarak dener; komut değilse null
+    private string RunCommand(string text, out string name)
+    {
+        name = "";
+        bool on = commands != null && settings != null && settings.Value.commandsFlag;
+        return on ? commands.Handle(text, out name) : null;
+    }
+
+    // komutla istenen yeni sohbet, mevcut tur bitince açılır
+    public void NewChat() => newChatFlag = true;
+
+    // bilgi tabanı açıksa ve kesin eşleşme varsa kayıttaki cevap (ve kaynak notu), yoksa null
+    private string DirectAnswer(string text, out string source)
+    {
+        source = "";
+        bool on = knowledge != null && settings != null && settings.Value.knowledgeFlag && settings.Value.knowledgeDirectFlag;
+        DuckKnowledge.Entry e = on ? knowledge.Direct(text) : null;
+        if (e == null) return null;
+        source = "Bilgi paketi: " + e.title;
+        return e.answer;
+    }
+
+    private async Task Reply(string text)
+    {
+        await ReplayIfNeeded(turnStart);
+        bool useKb = knowledge != null && (settings == null || settings.Value.knowledgeFlag);
+        kbContext = useKb ? knowledge.Context(text) : "";
+        ApplyPrompt();
+        string result = await activeLLMCharacter.Chat(text, HandleReply);
+        pendingLine.text = Clean(string.IsNullOrEmpty(lastReply) ? result : lastReply);
+    }
+
+    // hata satırı not olarak gösterilir, modele geçmiş olarak gitmez
+    private void Fail(string message)
+    {
+        pendingLine.role = RoleNote;
+        pendingLine.text = message;
+    }
+
+    private void FinishTurn(bool ok)
+    {
+        if (string.IsNullOrEmpty(pendingLine.text)) pendingLine.text = fallbackText;
+        bool speak = ok && settings != null && settings.Value.speakChatFlag && DuckVoice.Instance != null;
+        if (speak) DuckVoice.Instance.Speak(pendingLine.text);
+        ShowEmotion(ok, pendingLine);
         pendingLine = null;
         busyFlag = false;
         RefreshHistory();
         SaveStore();
+        if (!newChatFlag) return;
+        newChatFlag = false;
+        StartNew();
+    }
+
+    // model kullanılabilir mi: değilse kullanıcıya gösterilecek açıklama, hazırsa null
+    private string LlmProblem()
+    {
+        LLM llm = activeLLMCharacter.llm;
+        if (llm == null) return noModelText;
+        if (llm.failed) return failedText;
+        bool loading = DuckModels.Instance != null && DuckModels.Instance.Loading;
+        return loading || !llm.started || activeLLMCharacter.llmAgent == null ? loadingText : null;
     }
 
     /// <summary>
@@ -507,13 +623,14 @@ public class ChatInterface : MonoBehaviour
     /// </summary>
     public async void Ask(string query, Action<string> done)
     {
-        if (busyFlag || activeLLMCharacter == null)
+        if (busyFlag || activeLLMCharacter == null || LlmProblem() != null)
         {
             done?.Invoke("");
             return;
         }
         busyFlag = true;
         string reply = "";
+        kbContext = ""; // tek seferlik sorularda bilgi bağlamı yok
         try
         {
             ApplyPrompt();
@@ -532,7 +649,7 @@ public class ChatInterface : MonoBehaviour
     {
         string core = settings != null ? settings.BuildPrompt(basePrompt) : basePrompt;
         bool useMemory = memory != null && (settings == null || settings.Value.memoryFlag);
-        activeLLMCharacter.systemPrompt = core + (useMemory ? memory.PromptBlock() : "");
+        activeLLMCharacter.systemPrompt = core + (useMemory ? memory.PromptBlock() : "") + kbContext;
     }
 
     private void Learn(string text)
@@ -558,12 +675,11 @@ public class ChatInterface : MonoBehaviour
     /// <summary>
     /// seçili sohbetin son satırlarını (kullanıcı-duck çiftleri) modelin geçmişine yükler
     /// </summary>
-    private async Task ReplayIfNeeded()
+    private async Task ReplayIfNeeded(int end)
     {
         if (!needReplayFlag) return;
-        needReplayFlag = false;
         await activeLLMCharacter.ClearHistory();
-        List<Line> msgs = current.lines.FindAll(ll => ll.role != RoleNote);
+        List<Line> msgs = current.lines.GetRange(0, Mathf.Clamp(end, 0, current.lines.Count)).FindAll(ll => ll.role != RoleNote);
         for (int i = Mathf.Max(0, msgs.Count - replayLines); i + 1 < msgs.Count; i++)
         {
             if (msgs[i].role != RoleUser || msgs[i + 1].role != RoleBot) continue;
@@ -571,6 +687,7 @@ public class ChatInterface : MonoBehaviour
             await activeLLMCharacter.AddAssistantMessage(msgs[i + 1].text);
             i++;
         }
+        needReplayFlag = false; // yalnızca geçmiş tamamen yüklenince
     }
 
     ////////////////////// görünüm

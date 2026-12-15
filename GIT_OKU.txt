@@ -1,0 +1,23 @@
+DUCK PROJESI ICIN GIT KULLANIMI (kisa rehber)
+
+Neden: Benden gelen zip'i projenin ustune kopyaladiginda, sahnede ya da ayarlarda
+yaptigin degisiklikler ezilebilir. Git ile once kaydeder, sonra farki gorursun.
+
+1) Ilk kurulum (bir kez, proje klasorunde):
+   git init
+   git add .
+   git commit -m "ilk durum"
+   (bu klasordeki .gitignore Library, Temp, Logs ve model dosyalarini disarda birakir)
+
+2) Her yeni zip geldiginde:
+   - Once kendi degisikliklerini kaydet:  git add . ; git commit -m "benim degisikliklerim"
+   - Zip'i projenin ustune cikar (ya da sadece Duck_Degisenler.zip'i).
+   - Farka bak:  git status   ve   git diff
+   - Beklemedigin bir sey ezildiyse:  git checkout -- <dosya>   ile geri al.
+
+3) Sahne dosyasi (Assets/Scenes/MainScene.unity):
+   Bundan sonra yeni sistemler sahneye elle eklenmez, DuckBootstrap ile calisma zamaninda
+   eklenir. Yani sahne dosyasini ezmem gerekmez; Duck_Degisenler.zip'te sahne yoksa
+   dokunulmamistir. Modeli ve duruş veritabanini sahnede atadiysan korunur.
+
+4) Modeller (gguf, onnx, mp3) depoya girmez; Models klasorunu yedekle ya da ayri sakla.

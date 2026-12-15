@@ -190,6 +190,10 @@ public class DuckDiagnostics : MonoBehaviour
     {
         DuckMusic m = DuckMusic.Instance;
         if (m != null) sb.AppendLine("Müzik: " + m.Tracks.Count + " parça   " + (m.Playing ? "çalıyor" : "durdu") + "   " + m.Bpm.ToString("0") + " bpm" + (m.Error.Length > 0 ? "   hata: " + m.Error : ""));
+        DuckFace fc = DuckFace.Instance;
+        if (fc != null) sb.AppendLine("Yüz: " + fc.Summary());
+        DuckKnowledge kb = DuckKnowledge.Instance;
+        if (kb != null) sb.AppendLine("Bilgi tabanı: " + kb.BuiltinCount + " yerleşik, " + kb.UserCount + " klasörden kayıt");
         DuckMood mood = DuckMood.Instance;
         if (mood != null) sb.AppendLine("Ruh hali: " + mood.Current + "   açlık " + mood.Hunger.ToString("0.00") + "   sevgi " + mood.Affection.ToString("0.00") + "   enerji " + mood.Energy.ToString("0.00") + (mood.Sleeping ? "   (uyuyor)" : ""));
         Kirurobo.UniWindowController uw = Kirurobo.UniWindowController.current;

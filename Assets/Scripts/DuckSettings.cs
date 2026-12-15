@@ -36,6 +36,10 @@ public class DuckSettings : MonoBehaviour
         public int voiceEngine = 1; // 0 kapalı, 1 windows sapi, 2 piper
         public string voiceName = "";
         public int voiceRate = 0;
+        public string voiceUrl = "http://127.0.0.1:8000/v1/audio/speech"; // http motoru: OpenAI uyumlu konuşma sunucusu
+        public string voiceModel = "tts-1";
+        public string voiceKey = "";
+        public string voiceCmd = ""; // komut motoru: örn. pocket-tts-turkish generate --text {line} --voice {voice} -o {out}
         public int voiceVolume = 100;
         public bool speakBubbleFlag = true;
         public bool speakChatFlag = true;
@@ -51,6 +55,14 @@ public class DuckSettings : MonoBehaviour
         public bool shuffleFlag = false;
         public int repeatMode = 1; // 0 kapalı, 1 liste, 2 tek parça
         public float manualBpm = 110f; // elle dans ve analiz yapılamayan müzik için tempo
+
+        // sohbetten komutlar ve yüz ifadeleri
+        public bool commandsFlag = true; // "müzik aç", "dans et" gibi cümleler komut sayılır
+        public bool faceFlag = true; // yüz sinyallerini (duygu, düşünme, ağız) dış yüz modülüne gönder
+
+        // bilgi tabanı
+        public bool knowledgeFlag = true; // gömülü ve klasördeki bilgileri sohbette kullan
+        public bool knowledgeDirectFlag = true; // kesin eşleşmede kayıttaki cevabı doğrudan ver (model gerekmez)
 
         // sohbet portresi
         public bool portraitFlag = true;

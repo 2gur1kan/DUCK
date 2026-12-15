@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -46,6 +47,8 @@ public class DuckMusic : MonoBehaviour
     [Header("Playback")]
     [SerializeField] private float nextDelay = .5f; // başladıktan sonra "bitti mi" kontrolüne geçme gecikmesi
     [SerializeField] private float restartSec = 3f; // "önceki" tuşunda bundan ilerideyse parça başa sarar
+    [SerializeField, Range(0f, 1f)] private float titleMatch = .5f; // "X çal" için parça adındaki kelimelerin en az bu kadarı cümlede geçmeli
+    [SerializeField] private int minWordLength = 3;
     [SerializeField] private float seekEndGuard = .05f; // sarma parça sonuna taşmasın
     [SerializeField, Range(0f, 1f)] private float duckingVolume = .35f; // duck konuşurken müzik çarpanı
     [SerializeField] private float duckingSpeed = 4f;
@@ -77,6 +80,7 @@ public class DuckMusic : MonoBehaviour
     public IReadOnlyList<Track> Tracks { get => tracks; }
     public int Index { get => index; }
     public bool Playing { get => playingFlag && !pausedFlag; }
+    public bool Paused { get => playingFlag && pausedFlag; }
     public bool Loading { get => loadingFlag; }
     public bool ManualDance { get => manualFlag; }
     public string Error { get => error; }
@@ -218,6 +222,43 @@ public class DuckMusic : MonoBehaviour
         if (pausedFlag) source.Pause();
         else source.UnPause();
         Changed?.Invoke();
+    }
+
+    public void Pause()
+    {
+        if (playingFlag && !pausedFlag) Toggle();
+    }
+
+    /// <summary>
+    /// cümledeki kelimelerle parça adlarını eşler, yeterince tutan parçayı çalar (sadeleştirilmiş metin verilir); bulunamazsa false
+    /// </summary>
+    public bool PlayMatching(string folded)
+    {
+        HashSet<string> q = Words(folded);
+        int best = -1;
+        float bestScore = 0f;
+        for (int i = 0; i < tracks.Count; i++)
+        {
+            HashSet<string> t = Words(DuckKnowledge.Fold(tracks[i].name));
+            if (t.Count == 0) continue;
+            float score = t.Count(tt => q.Any(qq => SameWord(qq, tt))) / (float)t.Count;
+            if (score <= bestScore) continue;
+            bestScore = score;
+            best = i;
+        }
+        if (best < 0 || bestScore < titleMatch) return false;
+        Play(best);
+        return true;
+    }
+
+    // ek farklarını ön ek ilişkisiyle eşler (en az 4 harf), kısa kelimeler tam eşleşmeli
+    private bool SameWord(string a, string b) => a == b || (Mathf.Min(a.Length, b.Length) >= 4 && (a.StartsWith(b, System.StringComparison.Ordinal) || b.StartsWith(a, System.StringComparison.Ordinal)));
+
+    private HashSet<string> Words(string folded)
+    {
+        HashSet<string> set = new HashSet<string>();
+        foreach (string w in System.Text.RegularExpressions.Regex.Split(folded, "[^a-z0-9]+")) if (w.Length >= minWordLength) set.Add(w);
+        return set;
     }
 
     public void Stop()
